@@ -2,7 +2,8 @@
   <n-modal
     :show="visible"
     preset="card"
-    :style="{ maxWidth: '720px', width: '90vw' }"
+    :style="{ maxWidth: '880px', width: '94vw', maxHeight: 'calc(100dvh - 32px)' }"
+    :content-style="{ overflowY: 'auto', minHeight: '0' }"
     :mask-closable="false"
     @update:show="v => { if (!v) handleCancel() }"
   >
@@ -14,58 +15,65 @@
     </template>
 
     <!-- 操作类型选择 -->
-    <div class="operation-selector">
-      <div class="operation-selector__options">
-        <button
-          v-for="op in operations"
-          :key="op.id"
-          class="op-chip"
-          :class="{
-            'op-chip--active': selectedOperation === op.id,
-            'op-chip--disabled': !opAvailable(op.id) && selectedOperation !== op.id,
-          }"
-          :disabled="isStreaming || (!opAvailable(op.id) && selectedOperation !== op.id)"
-          :title="opTip(op.id)"
-          @click="selectOperation(op.id)"
+    <div class="preview-setup">
+      <div class="operation-selector">
+        <div class="operation-selector__options" role="group" aria-label="AI 操作类型">
+          <button
+            v-for="op in operations"
+            :key="op.id"
+            class="op-chip"
+            :class="{ 'op-chip--active': selectedOperation === op.id }"
+            :disabled="isStreaming || (!opAvailable(op.id) && selectedOperation !== op.id)"
+            :aria-pressed="selectedOperation === op.id"
+            :title="opTip(op.id)"
+            @click="selectOperation(op.id)"
+          >
+            <Icon :icon="op.icon" :width="14" />
+            <span>{{ op.label }}</span>
+            <span v-if="op.minChars" class="op-chip__badge">≥{{ op.minChars }}字</span>
+          </button>
+        </div>
+        <div v-if="selectedOpMinChars && charCount < selectedOpMinChars" class="operation-selector__warn">
+          <Icon icon="mdi:alert-circle-outline" :width="14" />
+          当前内容仅 {{ charCount }} 字，{{ currentOpInfo.label }}需要至少 {{ selectedOpMinChars }} 字
+        </div>
+      </div>
+
+      <!-- 自定义指令输入 -->
+      <div class="custom-instruction">
+        <div class="section-label">{{ instructionLabel }}</div>
+        <n-input
+          v-model:value="localCustomInstruction"
+          type="textarea"
+          :placeholder="instructionPlaceholder"
+          :autosize="{ minRows: 2, maxRows: 4 }"
+          :input-props="{ 'aria-label': instructionLabel }"
+          :disabled="isStreaming"
+          @keydown.enter.ctrl="handleStartIfReady"
+        />
+      </div>
+
+      <!-- 开始 / 重新生成按钮 -->
+      <div v-if="showStartButton" class="start-bar">
+        <span v-if="!canStart && selectedOperation === 'write'" class="start-bar__hint">
+          帮写需要输入要求才能开始
+        </span>
+        <span v-else-if="!canStart && selectedOperation === 'tailor' && charCount >= selectedOpMinChars" class="start-bar__hint">
+          请输入目标职位描述
+        </span>
+        <n-button
+          type="primary"
+          size="small"
+          :theme-overrides="primaryButtonTheme"
+          :disabled="!canStart"
+          @click="handleStartGenerate"
         >
-          <Icon :icon="op.icon" :width="14" />
-          <span>{{ op.label }}</span>
-          <span v-if="op.minChars" class="op-chip__badge">≥{{ op.minChars }}字</span>
-        </button>
+          <template #icon>
+            <Icon :icon="hasResult ? 'mdi:refresh' : 'mdi:play'" :width="16" />
+          </template>
+          {{ hasResult ? '重新生成' : '开始生成' }}
+        </n-button>
       </div>
-      <div v-if="selectedOpMinChars && charCount < selectedOpMinChars" class="operation-selector__warn">
-        <Icon icon="mdi:alert-circle-outline" :width="14" />
-        当前内容仅 {{ charCount }} 字，{{ currentOpInfo.label }}需要至少 {{ selectedOpMinChars }} 字
-      </div>
-    </div>
-
-    <!-- 自定义指令输入 -->
-    <div class="custom-instruction">
-      <n-input
-        v-model:value="localCustomInstruction"
-        type="textarea"
-        :placeholder="instructionPlaceholder"
-        :autosize="{ minRows: 1, maxRows: 3 }"
-        :disabled="isStreaming"
-        @keydown.enter.ctrl="handleStartIfReady"
-      />
-    </div>
-
-    <!-- 开始 / 重新生成按钮 -->
-    <div v-if="showStartButton" class="start-bar">
-      <n-button
-        type="primary"
-        :disabled="!canStart"
-        @click="handleStartGenerate"
-      >
-        <template #icon>
-          <Icon :icon="hasResult ? 'mdi:refresh' : 'mdi:play'" :width="16" />
-        </template>
-        {{ hasResult ? '重新生成' : '开始' }}
-      </n-button>
-      <span v-if="!canStart && selectedOperation === 'write'" class="start-bar__hint">
-        帮写需要输入要求才能开始
-      </span>
     </div>
 
     <div class="preview-body">
@@ -85,56 +93,75 @@
       </div>
 
       <!-- 视图切换 -->
-      <div class="preview-view-tabs">
-        <button
-          v-for="tab in viewTabs"
-          :key="tab.id"
-          class="preview-view-tab"
-          :class="{ 'preview-view-tab--active': activeView === tab.id }"
-          @click="activeView = tab.id"
-        >
-{{ tab.label }}
-</button>
+      <div class="preview-toolbar">
+        <h3 class="section-label">内容预览</h3>
+        <div class="preview-view-tabs" role="group" aria-label="预览方式">
+          <button
+            v-for="tab in viewTabs"
+            :key="tab.id"
+            class="preview-view-tab"
+            :class="{ 'preview-view-tab--active': displayedView === tab.id }"
+            :aria-pressed="displayedView === tab.id"
+            :disabled="tab.id === 'diff' && (!hasResult || isStreaming)"
+            @click="activeView = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
       </div>
 
       <!-- Diff 视图 -->
-      <div v-if="activeView === 'diff' && hasResult && !isStreaming" class="preview-diff">
-        <template v-for="(seg, i) in diffSegments" :key="i">
-          <span v-if="seg.type === 'equal'" class="diff-equal">{{ seg.value }}</span>
-          <span v-else-if="seg.type === 'added'" class="diff-added">{{ seg.value }}</span>
-          <span v-else-if="seg.type === 'removed'" class="diff-removed">{{ seg.value }}</span>
-        </template>
+      <div v-if="displayedView === 'diff'" class="preview-diff">
+        <div class="preview-diff__legend">
+          <span><i class="diff-added" /> 新增内容</span>
+          <span><i class="diff-removed" /> 删除内容</span>
+        </div>
+        <div class="preview-diff__content">
+          <template v-for="(seg, i) in diffSegments" :key="i">
+            <span v-if="seg.type === 'equal'" class="diff-equal">{{ seg.value }}</span>
+            <span v-else-if="seg.type === 'added'" class="diff-added">{{ seg.value }}</span>
+            <span v-else-if="seg.type === 'removed'" class="diff-removed">{{ seg.value }}</span>
+          </template>
+        </div>
       </div>
 
       <!-- 原文 | 结果双栏视图 -->
-      <template v-else>
-        <div class="preview-pane">
-          <div class="preview-pane__header">原文</div>
-          <div class="preview-pane__content">{{ originalText }}</div>
-        </div>
-        <div class="preview-divider" />
-        <div class="preview-pane">
+      <div v-else class="preview-panes" :class="{ 'preview-panes--single': displayedView === 'result' }">
+        <div v-if="displayedView === 'split'" class="preview-pane">
           <div class="preview-pane__header">
+            <Icon icon="mdi:file-document-outline" :width="16" />
+            原文
+          </div>
+          <div class="preview-pane__content">
+            <template v-if="originalText.trim()">{{ originalText }}</template>
+            <span v-else class="preview-pane__placeholder">暂无原文</span>
+          </div>
+        </div>
+        <div class="preview-pane preview-pane--result">
+          <div class="preview-pane__header">
+            <Icon icon="mdi:creation" :width="16" />
             AI 生成结果
             <NSpin v-if="isStreaming" :size="14" />
             <span v-if="isStreaming" class="preview-pane__status">
               {{ isConnected ? `${elapsedSeconds}s` : '连接中...' }}
             </span>
           </div>
-          <div class="preview-pane__content preview-pane__content--result">
+          <div class="preview-pane__content">
             <template v-if="hasResult">
               <!-- 流式期间显示纯文本（打字机效果），结束后渲染 HTML -->
               <template v-if="isStreaming">{{ resultText }}</template>
-              <div v-else-if="activeView === 'result'" class="preview-pane__rich" v-html="renderedResult" />
+              <div v-else-if="displayedView === 'result'" class="preview-pane__rich" v-html="renderedResult" />
               <template v-else>{{ resultText }}</template>
             </template>
-            <span v-else class="preview-pane__placeholder">
-              {{ isStreaming && !isConnected ? '正在连接 AI 服务...' : isStreaming ? '正在生成...' : '等待生成...' }}
-            </span>
-            <span v-if="isStreaming" class="preview-pane__cursor" aria-hidden="true">▌</span>
+            <div v-else class="preview-pane__empty" role="status">
+              <Icon icon="mdi:creation" :width="28" />
+              <span>{{ isStreaming && !isConnected ? '正在连接 AI 服务...' : isStreaming ? '正在生成...' : errorMessage ? '生成失败，请重试' : '等待生成' }}</span>
+              <span v-if="!isStreaming && !errorMessage" class="preview-pane__placeholder">点击「开始生成」后，结果将在此显示</span>
+            </div>
+            <span v-if="isStreaming && hasResult" class="preview-pane__cursor" aria-hidden="true">▌</span>
           </div>
         </div>
-      </template>
+      </div>
     </div>
 
     <!-- 多轮追问输入区 -->
@@ -148,6 +175,7 @@
       />
       <n-button
         type="primary"
+        :theme-overrides="primaryButtonTheme"
         :disabled="!refineInstruction.trim()"
         @click="refineGenerate"
       >
@@ -161,10 +189,11 @@
     <template #footer>
       <div class="preview-footer">
         <n-button :autofocus="isStreaming" @click="handleCancel">
-          {{ isStreaming ? '取消生成' : '不应用' }}
+          {{ isStreaming ? '取消生成' : hasResult ? '不应用' : '取消' }}
         </n-button>
         <n-button
           type="primary"
+          :theme-overrides="primaryButtonTheme"
           :disabled="isStreaming || !hasResult"
           @click="handleApply"
         >
@@ -198,12 +227,23 @@ const aiConfigStore = useAIConfigStore()
 
 // 视图切换
 type ViewMode = 'diff' | 'split' | 'result'
-const activeView = ref<ViewMode>('diff')
+const activeView = ref<ViewMode>('split')
 const viewTabs = [
-  { id: 'diff' as ViewMode, label: 'Diff' },
-  { id: 'split' as ViewMode, label: '原文 / 结果' },
-  { id: 'result' as ViewMode, label: '结果' },
+  { id: 'split' as ViewMode, label: '原文对比' },
+  { id: 'diff' as ViewMode, label: '差异对比' },
+  { id: 'result' as ViewMode, label: '仅看结果' },
 ]
+
+const primaryButtonTheme = {
+  textColorPrimary: '#ffffff',
+  textColorHoverPrimary: '#ffffff',
+  textColorPressedPrimary: '#ffffff',
+  textColorFocusPrimary: '#ffffff',
+  textColorDisabledPrimary: 'var(--text-secondary)',
+  colorDisabledPrimary: 'var(--bg-glass-active)',
+  borderDisabledPrimary: '1px solid var(--border-bold)',
+  opacityDisabled: '1',
+}
 
 /** 计算原文与结果的字符级差异 */
 const diffSegments = computed<DiffSegment[]>(() => {
@@ -271,6 +311,9 @@ const selectedOpMinChars = computed(() => {
 
 /** 是否已有生成结果 */
 const hasResult = computed(() => resultText.value.length > 0)
+const displayedView = computed(() =>
+  activeView.value === 'diff' && (!hasResult.value || isStreaming.value) ? 'split' : activeView.value,
+)
 
 /** 是否显示「开始」按钮（生成未开始 或 生成已完成） */
 const showStartButton = computed(() => !isStreaming.value)
@@ -294,6 +337,12 @@ const canStart = computed(() => {
 })
 
 /** 指令输入框 placeholder */
+const instructionLabel = computed(() => {
+  if (selectedOperation.value === 'write') return '撰写要求'
+  if (selectedOperation.value === 'tailor') return '目标职位描述'
+  return '额外要求（可选）'
+})
+
 const instructionPlaceholder = computed(() => {
   if (selectedOperation.value === 'write') {
     return '请输入撰写要求，如：写一段前端开发的工作经历...'
@@ -345,7 +394,7 @@ watch(() => props.visible, (val) => {
     isStreaming.value = false
     isConnected.value = false
     elapsedSeconds.value = 0
-    activeView.value = 'diff'
+    activeView.value = 'split'
     localCustomInstruction.value = props.prefilledInstruction || ''
     conversationHistory.value = []
     showRefineInput.value = false
@@ -574,26 +623,47 @@ const handleRetry = () => {
 </script>
 
 <style lang="scss" scoped>
-@use 'sass:color';
-
 .preview-header {
   display: flex;
   align-items: center;
   gap: $spacing-sm;
   font-weight: 600;
-  @include gradient-text;
+  color: $text-primary;
+
+  svg {
+    color: color-mix(in srgb, $primary-light 75%, $text-primary);
+  }
+}
+
+.preview-setup {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  border: 1px solid $border-bold;
+  border-radius: $radius-md;
+  background: $bg-tertiary;
+}
+
+.section-label {
+  margin: 0;
+  color: $text-primary;
+  font-size: $font-size-sm;
+  font-weight: 600;
+}
+
+.op-chip:focus-visible,
+.preview-view-tab:focus-visible {
+  outline: 2px solid $primary-light;
+  outline-offset: 2px;
 }
 
 // ========== 操作类型选择器 ==========
 .operation-selector {
-  padding: $spacing-sm $spacing-md;
-  border-bottom: 1px solid $border-glass;
-  background: rgba($primary-color, 0.03);
-
   &__options {
     display: flex;
     flex-wrap: wrap;
-    gap: $spacing-xs;
+    gap: 6px;
   }
 
   &__warn {
@@ -610,107 +680,165 @@ const handleRetry = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border: 1px solid $border-glass;
-  border-radius: $radius-lg;
-  background: transparent;
-  color: $text-secondary;
+  padding: 6px 10px;
+  border: 1px solid $border-bold;
+  border-radius: $radius-sm;
+  background: $bg-primary;
+  color: $text-primary;
   font-size: $font-size-xs;
   font-family: $font-family;
   cursor: pointer;
   transition: all $transition-fast;
   white-space: nowrap;
 
-  &:hover:not(&--disabled):not(:disabled) {
+  &:hover:not(:disabled) {
     border-color: rgba($primary-color, 0.3);
-    color: $primary-light;
+    color: $text-primary;
     background: rgba($primary-color, 0.06);
   }
 
   &--active {
-    border-color: $primary-color;
-    color: $primary-light;
-    background: rgba($primary-color, 0.12);
+    border-color: color-mix(in srgb, $primary-light 80%, $text-primary);
+    color: $text-primary;
+    background: rgba($primary-color, 0.18);
+    font-weight: 600;
 
     &:hover {
       background: rgba($primary-color, 0.18);
     }
   }
 
-  &--disabled {
-    opacity: 0.45;
+  &:disabled {
+    opacity: 0.55;
     cursor: not-allowed;
   }
 
   &__badge {
     font-size: 10px;
-    opacity: 0.6;
+    color: $text-secondary;
+    font-weight: 400;
   }
 }
 
 // ========== 自定义指令 ==========
 .custom-instruction {
-  padding: $spacing-sm $spacing-md;
-  border-bottom: 1px solid $border-glass;
-  background: rgba($primary-color, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
 }
 
 // ========== 开始按钮栏 ==========
 .start-bar {
   display: flex;
   align-items: center;
-  gap: $spacing-sm;
-  padding: $spacing-xs $spacing-md;
-  border-bottom: 1px solid $border-glass;
+  justify-content: space-between;
+  gap: $spacing-md;
+
+  :deep(.n-button) {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
 
   &__hint {
     font-size: $font-size-xs;
-    color: $text-light;
+    color: $text-secondary;
   }
 }
 
 // ========== 预览区域 ==========
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+}
+
 .preview-view-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
-  padding: $spacing-xs $spacing-md;
-  border-bottom: 1px solid $border-glass;
-  background: rgba($primary-color, 0.02);
+  padding: 3px;
+  border: 1px solid $border-bold;
+  border-radius: $radius-sm;
+  background: $bg-dark;
 }
 
 .preview-view-tab {
-  padding: 4px 12px;
+  padding: 6px 12px;
   font-size: $font-size-xs;
   font-family: $font-family;
   color: $text-secondary;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: $radius-md;
+  border-radius: 6px;
   cursor: pointer;
   transition: all $transition-fast;
 
-  &:hover {
-    color: $primary-light;
-    background: rgba($primary-color, 0.06);
+  &:hover:not(:disabled) {
+    color: $text-primary;
+    background: $bg-glass-hover;
   }
 
   &--active {
-    color: $primary-light;
-    background: rgba($primary-color, 0.12);
-    border-color: rgba($primary-color, 0.2);
+    color: #fff;
+    background: $primary-color;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      color: #fff;
+      background: $primary-light;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }
 
 // ========== Diff 视图 ==========
 .preview-diff {
-  flex: 1;
-  padding: $spacing-md;
-  font-size: $font-size-sm;
-  line-height: 1.7;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  @include scrollbar;
+  display: flex;
+  flex-direction: column;
+  height: clamp(200px, 34vh, 340px);
+  border: 1px solid $border-bold;
+  border-radius: $radius-md;
+  background: $bg-primary;
+  overflow: hidden;
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-md;
+    padding: $spacing-sm $spacing-md;
+    border-bottom: 1px solid $border-glass;
+    font-size: $font-size-xs;
+    color: $text-secondary;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    i {
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    min-height: 0;
+    padding: $spacing-md;
+    font-size: $font-size-sm;
+    line-height: 1.7;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    @include scrollbar;
+  }
 }
 
 .diff-equal {
@@ -718,64 +846,92 @@ const handleRetry = () => {
 }
 
 .diff-added {
-  background: rgba($success-color, 0.2);
-  color: color.adjust($success-color, $lightness: -10%);
+  background: var(--diff-added-char-bg);
+  color: $text-primary;
   border-radius: 2px;
 }
 
 .diff-removed {
-  background: rgba($error-color, 0.15);
-  color: color.adjust($error-color, $lightness: -10%);
+  background: var(--diff-removed-char-bg);
+  color: $text-primary;
   text-decoration: line-through;
-  opacity: 0.7;
   border-radius: 2px;
 }
 
 .preview-body {
   display: flex;
-  gap: 0;
-  min-height: 200px;
-  max-height: 400px;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin-top: $spacing-lg;
+}
+
+.preview-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm;
+
+  &--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .preview-pane {
-  flex: 1;
   min-width: 0;
+  height: clamp(200px, 34vh, 340px);
   display: flex;
   flex-direction: column;
+  background: $bg-dark;
+  border: 1px solid $border-bold;
+  border-radius: $radius-md;
+  overflow: hidden;
+
+  &--result {
+    background: $bg-primary;
+    border-color: rgba($primary-color, 0.55);
+
+    .preview-pane__header {
+      color: $text-primary;
+      background: rgba($primary-color, 0.12);
+      border-bottom-color: rgba($primary-color, 0.25);
+
+      svg {
+        color: color-mix(in srgb, $primary-light 75%, $text-primary);
+      }
+    }
+  }
 
   &__header {
     display: flex;
     align-items: center;
     gap: $spacing-xs;
     padding: $spacing-sm $spacing-md;
-    font-size: $font-size-xs;
+    font-size: $font-size-sm;
     font-weight: 600;
     color: $text-secondary;
     border-bottom: 1px solid $border-glass;
-    background: $bg-glass;
+    background: $bg-tertiary;
+    min-height: 40px;
+    flex-shrink: 0;
   }
 
   &__content {
     flex: 1;
+    min-height: 0;
     padding: $spacing-md;
     font-size: $font-size-sm;
     line-height: 1.7;
     color: $text-primary;
     overflow-y: auto;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     @include scrollbar;
-
-    &--result {
-      color: $primary-light;
-    }
   }
 
   &__status {
     font-size: 11px;
     color: $text-light;
     font-weight: 400;
+    margin-left: auto;
   }
 
   &__rich {
@@ -794,8 +950,24 @@ const handleRetry = () => {
   }
 
   &__placeholder {
-    color: $text-light;
-    font-style: italic;
+    color: $text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__empty {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-sm;
+    text-align: center;
+    color: $text-secondary;
+    white-space: normal;
+
+    svg {
+      color: color-mix(in srgb, $primary-light 65%, $text-secondary);
+    }
   }
 
   &__cursor {
@@ -804,27 +976,24 @@ const handleRetry = () => {
   }
 }
 
-.preview-divider {
-  width: 1px;
-  background: $border-glass;
-  flex-shrink: 0;
-}
-
 .preview-footer {
   display: flex;
-  flex-direction: row-reverse;
   justify-content: center;
   gap: $spacing-sm;
   padding-top: $spacing-md;
+  border-top: 1px solid $border-bold;
 }
 
 // ========== 多轮追问栏 ==========
 .refine-bar {
   display: flex;
   gap: $spacing-sm;
-  padding: $spacing-sm $spacing-md;
-  border-top: 1px solid $border-glass;
+  margin-top: $spacing-md;
   align-items: flex-end;
+
+  :deep(.n-button) {
+    flex-shrink: 0;
+  }
 }
 
 @keyframes blink {
@@ -850,6 +1019,24 @@ const handleRetry = () => {
 
   &__msg {
     flex: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .preview-setup {
+    padding: $spacing-sm;
+  }
+
+  .preview-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-panes:not(.preview-panes--single) .preview-pane {
+    height: 180px;
+  }
+
+  .preview-view-tab {
+    padding-inline: 8px;
   }
 }
 </style>
