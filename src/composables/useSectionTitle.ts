@@ -4,13 +4,16 @@ import { getSectionTitle } from '@/types/resume'
 export function useSectionTitle() {
   const store = useResumeStore()
 
-  const saveTitle = (event: FocusEvent, sectionId: string) => {
-    const text = (event.target as HTMLElement).textContent?.trim() || ''
-    const titles = { ...store.currentResume?.sectionTitles }
-    // ponytail: 只有清空才删除（回退到默认标题）；内容未变时不写，避免无谓 dirty
+  const saveTitle = (title: string, sectionId: string) => {
+    const resume = store.currentResume
+    if (!resume) return
+    const text = title.trim()
+    const titles = { ...resume.sectionTitles }
     if (!text) {
+      if (!(sectionId in titles)) return
       delete titles[sectionId]
-    } else if (text !== getSectionTitle(store.currentResume, sectionId)) {
+    } else {
+      if (text === getSectionTitle(resume, sectionId)) return
       titles[sectionId] = text
     }
     store.updateCurrentResume({ sectionTitles: titles })

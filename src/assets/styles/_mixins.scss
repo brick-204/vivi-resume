@@ -37,6 +37,19 @@
     display: flex;
     flex-direction: column;
     gap: $spacing-xs;
+    min-width: 0;
+
+    &__controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: $spacing-sm;
+    }
+
+    &__picker {
+      flex: 1 1 112px;
+      min-width: 0;
+    }
 
     &__present {
       display: flex;
@@ -45,6 +58,8 @@
       font-size: $font-size-sm;
       color: $text-secondary;
       user-select: none;
+      flex-shrink: 0;
+      white-space: nowrap;
 
       input[type="checkbox"] {
         cursor: pointer;
@@ -56,10 +71,19 @@
 @mixin card-drag {
   .card__drag-handle {
     display: flex;
+    align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 28px;
     color: $text-light;
     cursor: grab;
-    padding: 0 $spacing-xs;
+    border-radius: $radius-sm;
+
+    &:hover {
+      color: $text-primary;
+      background: $bg-glass-hover;
+    }
 
     &:active {
       cursor: grabbing;
@@ -67,15 +91,11 @@
   }
 
   .card--chosen {
-    box-shadow: $shadow-lg;
-    transform: scale(1.01);
     z-index: 10;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-                box-shadow 0.2s ease;
   }
 
   .card--drag {
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
     z-index: 100;
     opacity: 0.95;
   }
@@ -92,9 +112,13 @@
     display: flex;
     align-items: center;
     gap: $spacing-xs;
+    flex-shrink: 0;
   }
 
-  .card__toggle-visibility {
+  .card__toggle-visibility,
+  .card__toggle-collapse,
+  .card__duplicate,
+  .card__delete {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -103,7 +127,7 @@
     background: transparent;
     color: $text-secondary;
     border: none;
-    border-radius: $radius-md;
+    border-radius: $radius-sm;
     cursor: pointer;
     transition: all $transition-fast;
     flex-shrink: 0;
@@ -113,42 +137,15 @@
     }
   }
 
-  .card__toggle-collapse {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    background: transparent;
-    color: $text-secondary;
-    border: none;
-    border-radius: $radius-md;
-    cursor: pointer;
-    transition: all $transition-fast;
-    flex-shrink: 0;
-
-    &:hover {
-      background: var(--hover-bg);
-    }
+  .card__duplicate:hover {
+    color: $primary-color;
   }
 
-  .card__duplicate {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    background: transparent;
-    color: $text-secondary;
-    border: none;
-    border-radius: $radius-md;
-    cursor: pointer;
-    transition: all $transition-fast;
-    flex-shrink: 0;
+  .card__delete {
+    color: $error-color;
 
     &:hover {
-      background: var(--hover-bg);
-      color: $primary-color;
+      background: rgba($error-color, 0.15);
     }
   }
 
@@ -188,21 +185,25 @@
   }
 }
 
-@mixin editable-title {
-  .section__title-text {
-    outline: none;
-    cursor: text;
-    border-bottom: 1px dashed transparent;
-    transition: border-color $transition-fast;
-
-    &:hover {
-      border-bottom-color: var(--border-hover);
-    }
-
-    &:focus {
-      border-bottom-color: $primary-color;
-    }
+@mixin text-section($icon-color: $primary-light) {
+  .section__title {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    font-size: 18px;
+    font-weight: 600;
+    color: $text-primary;
+    margin-bottom: $spacing-md;
+    padding-bottom: 12px;
+    border-bottom: 1px solid $border-glass;
   }
+
+  .title__icon {
+    display: flex;
+    flex-shrink: 0;
+    color: $icon-color;
+  }
+
 }
 
 // ==================== Apple 卡片样式 ====================

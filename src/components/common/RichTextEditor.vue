@@ -1,5 +1,5 @@
 <template>
-  <div class="rich-text-editor" :class="{ 'rich-text-editor--not-interacted': !interacted }">
+  <div class="rich-text-editor" :class="{ 'rich-text-editor--not-interacted': !interacted, 'rich-text-editor--compact': compact }">
     <label v-if="label" class="rich-text-editor__label">{{ label }}</label>
     <div v-if="editor" class="rich-text-editor__wrapper" :class="{ 'rich-text-editor__wrapper--focused': focused }" @mousedown="focusEditor">
       <div class="rich-text-editor__toolbar">
@@ -226,6 +226,7 @@ const props = withDefaults(defineProps<{
   modelValue?: string
   disabled?: boolean
   rows?: number
+  compact?: boolean
   error?: string
   showAIBtns?: boolean
   aiContext?: string
@@ -248,6 +249,7 @@ const router = useRouter()
 const aiConfigStore = useAIConfigStore()
 
 const minHeight = computed(() => {
+  if (props.compact) return '180px'
   const rowHeight = 24
   const padding = 32
   return `${props.rows * rowHeight + padding}px`
@@ -821,6 +823,46 @@ onBeforeUnmount(() => {
   background: $border-glass;
   margin: 0 $spacing-xs;
   flex-shrink: 0;
+}
+
+.rich-text-editor--compact {
+  margin-bottom: 0;
+
+  .rich-text-editor__label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: $spacing-sm;
+  }
+
+  .rich-text-editor__wrapper {
+    border-radius: 12px;
+  }
+
+  .rich-text-editor__toolbar {
+    gap: 1px;
+    padding: $spacing-xs 6px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .toolbar-btn {
+    width: 24px;
+    height: 26px;
+    border-radius: 6px;
+
+    :deep(svg) {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .toolbar-divider {
+    height: 16px;
+    margin: 0 2px;
+  }
+
+  .rich-text-editor__body {
+    padding: 12px;
+  }
 }
 
 // 自定义色板
