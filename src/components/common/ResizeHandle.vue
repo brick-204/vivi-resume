@@ -8,8 +8,6 @@
       'resize-handle--at-max': atMax
     }"
     tabindex="0"
-    role="separator"
-    aria-orientation="vertical"
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"
     @mousedown="handleMouseDown"

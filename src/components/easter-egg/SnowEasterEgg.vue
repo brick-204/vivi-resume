@@ -6,7 +6,6 @@
         ref="layerRef"
         class="snow-layer"
         :style="layerStyle"
-        aria-hidden="true"
         tabindex="-1"
       >
         <canvas ref="canvasRef" class="snow-canvas" />

@@ -51,7 +51,7 @@
             {{ parseJdState.resultText }}
             <span v-if="!parseJdState.isConnected" class="ia-result__placeholder">正在连接 AI 服务...</span>
             <span v-if="parseJdState.isConnected && !hasParseJdResult" class="ia-result__placeholder">正在解析 JD...</span>
-            <span class="ia-result__cursor" aria-hidden="true">▌</span>
+            <span class="ia-result__cursor">▌</span>
           </div>
         </div>
       </template>
@@ -120,7 +120,7 @@
                     {{ tabStates.mockInterview.resultText }}
                     <span v-if="!tabStates.mockInterview.isConnected" class="ia-result__placeholder">正在连接 AI 服务...</span>
                     <span v-if="tabStates.mockInterview.isConnected && !tabStates.mockInterview.resultText" class="ia-result__placeholder">正在生成面试题...</span>
-                    <span class="ia-result__cursor" aria-hidden="true">▌</span>
+                    <span class="ia-result__cursor">▌</span>
                   </div>
                   <div v-else-if="tabStates.mockInterview.resultText" class="ia-result__content">
                     <div class="ia-result__rich" v-html="renderedMockInterview" />
@@ -201,7 +201,7 @@
                     {{ tabStates.review.resultText }}
                     <span v-if="!tabStates.review.isConnected" class="ia-result__placeholder">正在连接 AI 服务...</span>
                     <span v-if="tabStates.review.isConnected && !tabStates.review.resultText" class="ia-result__placeholder">正在复盘面试...</span>
-                    <span class="ia-result__cursor" aria-hidden="true">▌</span>
+                    <span class="ia-result__cursor">▌</span>
                   </div>
                   <div v-else-if="tabStates.review.resultText" class="ia-result__content">
                     <div class="ia-result__rich" v-html="renderedReview" />
@@ -274,7 +274,7 @@
                     {{ tabStates.jdScan.resultText }}
                     <span v-if="!tabStates.jdScan.isConnected" class="ia-result__placeholder">正在连接 AI 服务...</span>
                     <span v-if="tabStates.jdScan.isConnected && !tabStates.jdScan.resultText" class="ia-result__placeholder">正在分析匹配度...</span>
-                    <span class="ia-result__cursor" aria-hidden="true">▌</span>
+                    <span class="ia-result__cursor">▌</span>
                   </div>
                   <div v-else-if="tabStates.jdScan.resultText" class="ia-result__content">
                     <div class="ia-result__rich" v-html="renderedJdScan" />

@@ -6,14 +6,13 @@
         ref="layerRef"
         class="light-rain-layer"
         :style="layerStyle"
-        aria-hidden="true"
         tabindex="-1"
       >
         <canvas ref="canvasRef" class="light-rain-canvas" />
         <!-- 玻璃取景叠层（纯 CSS，pointer-events 透传） -->
         <div class="lr-glass" />
         <div class="lr-window-frame" />
-        <div class="lr-droplets" aria-hidden="true">
+        <div class="lr-droplets">
           <i
             v-for="(d, i) in droplets"
             :key="i"

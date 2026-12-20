@@ -18,7 +18,6 @@
             :class="{ 'is-active': pinned }"
             type="button"
             :title="pinned ? '取消常驻' : '常驻侧栏'"
-            :aria-label="pinned ? '取消常驻' : '常驻侧栏'"
             @click="togglePin"
           >
             <Icon
@@ -30,7 +29,6 @@
             class="consult-header__placement"
             type="button"
             :title="placement === 'right' ? '切换到左侧' : '切换到右侧'"
-            :aria-label="placement === 'right' ? '切换到左侧' : '切换到右侧'"
             @click="togglePlacement"
           >
             <Icon
@@ -53,7 +51,6 @@
                 class="consult-header__history"
                 type="button"
                 title="历史会话"
-                aria-label="历史会话"
               >
                 <Icon icon="mdi:history" :width="18" />
               </button>
@@ -325,7 +322,7 @@
           >
           <template v-else>
             <span>{{ streamingText }}</span>
-            <span class="consult-bubble__cursor" aria-hidden="true">▌</span>
+            <span class="consult-bubble__cursor">▌</span>
           </template>
         </div>
       </div>
@@ -343,7 +340,6 @@
             size="small"
             dashed
             title="上传文件/图片"
-            aria-label="上传文件/图片"
           >
             <template #icon>
               <Icon icon="mdi:plus" :width="16" />

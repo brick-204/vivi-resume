@@ -27,7 +27,6 @@
           <span
             v-if="msg.text.length > typedChars[idx]"
             class="consult-demo__cursor"
-            aria-hidden="true"
           >▌</span>
         </div>
       </template>

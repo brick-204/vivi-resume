@@ -4,7 +4,6 @@
       <router-view />
       <!-- ponytail: 路由级骨架覆盖层 — 切换路由时立即显示目标页骨架，不顿在原页面 -->
       <RouteSkeletonOverlay :visible="routeLoading" :name="skeletonName" />
-      <div id="aria-live-status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
       <!-- AI 咨询桌宠 + 抽屉：抽屉打开时隐藏桌宠；petReady 等桌宠偏好加载完再挂载，避免启动闪烁 -->
       <DesktopPet

@@ -142,7 +142,7 @@
                 {{ resultText }}
                 <span v-if="!isConnected" class="cc-result__placeholder">正在连接 AI 服务...</span>
                 <span v-if="isConnected && !hasResult" class="cc-result__placeholder">正在综合评估...</span>
-                <span class="cc-result__cursor" aria-hidden="true">▌</span>
+                <span class="cc-result__cursor">▌</span>
               </div>
 
               <!-- 完成：渲染 markdown -->

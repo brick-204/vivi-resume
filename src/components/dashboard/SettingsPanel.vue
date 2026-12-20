@@ -199,7 +199,7 @@
       <div class="settings-section__row pet-size-row">
         <span class="settings-section__label">桌宠大小</span>
         <div class="pet-size-control">
-          <input v-model.number="petScale" class="pet-size-slider" type="range" min="1" max="2" step="0.05" aria-label="桌宠大小" />
+          <input v-model.number="petScale" class="pet-size-slider" type="range" min="1" max="2" step="0.05" />
           <output class="pet-size-value">{{ petScaleLabel }}</output>
         </div>
       </div>
@@ -440,7 +440,7 @@
     </div>
 
     <!-- 小目录（TOC）：宽屏右侧 sticky 竖排，窄屏折成顶部横向条 -->
-    <nav class="settings-toc" aria-label="设置目录">
+    <nav class="settings-toc">
       <button
         v-for="item in tocItems"
         :key="item.id"

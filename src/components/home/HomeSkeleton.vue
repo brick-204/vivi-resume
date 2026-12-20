@@ -5,7 +5,7 @@
     - shimmer 用 opacity 动画（composite-only），与 DashboardSkeleton 一致，避免 background-position repaint
     - 渐变用 rgba($primary-color, ...) 实现品牌色流光，浅/深主题下均可见
   -->
-  <section class="home-skeleton" aria-hidden="true">
+  <section class="home-skeleton">
     <!-- 轮播区标题 -->
     <div class="home-skeleton__header">
       <div class="sk-bar sk-bar--xl" style="width: 200px; height: 32px;" />

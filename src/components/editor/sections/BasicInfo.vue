@@ -9,7 +9,6 @@
       </h3>
       <button
         class="section__toggle-visibility"
-        :aria-label="isBasicVisible ? '隐藏' : '显示'"
         @click="toggleBasicVisibility"
       >
         <Icon :icon="isBasicVisible ? EYE_ICON : EYE_OFF_ICON" :width="18" :height="18" />
@@ -82,7 +81,7 @@
             </span>
           </span>
           <div class="field-row__actions">
-            <button class="field-toggle" :aria-label="basicInfo.hiddenFields?.photo ? '显示' : '隐藏'" @click="toggleFieldVisibility('photo')">
+            <button class="field-toggle" @click="toggleFieldVisibility('photo')">
               <Icon :icon="basicInfo.hiddenFields?.photo ? EYE_OFF_ICON : EYE_ICON" :width="16" :height="16" />
             </button>
           </div>
@@ -126,7 +125,7 @@
                 </span>
               </span>
               <div class="field-row__actions">
-                <button class="field-toggle" :aria-label="isFieldHidden(fieldKey) ? '显示' : '隐藏'" @click="toggleFieldVisibility(fieldKey)">
+                <button class="field-toggle" @click="toggleFieldVisibility(fieldKey)">
                   <Icon :icon="isFieldHidden(fieldKey) ? EYE_OFF_ICON : EYE_ICON" :width="16" :height="16" />
                 </button>
               </div>
@@ -164,7 +163,7 @@
             </span>
             <div class="field-item__content">
               <div class="field-row__label">
-                <span v-if="isCustomField(element.key)" class="custom-field__label-text" contenteditable role="textbox" aria-label="字段标签" @keydown.enter.prevent @blur="onCustomLabelBlur(element.key, $event)">{{ getFieldLabel(element.key) }}</span>
+                <span v-if="isCustomField(element.key)" class="custom-field__label-text" contenteditable @keydown.enter.prevent @blur="onCustomLabelBlur(element.key, $event)">{{ getFieldLabel(element.key) }}</span>
                 <span v-else class="field-row__label-text">
                   <span>{{ getFieldLabel(element.key) }}</span>
                   <span v-if="isAIProtectedField(element.key)" class="ai-privacy-badge" title="该字段发送给 AI 时会自动替换为占位符，不暴露真实值">
@@ -176,7 +175,7 @@
                   <button class="field-display-mode" :title="getDisplayModeTitle(element.key)" @click="cycleDisplayMode(element.key)">
                     <Icon :icon="getDisplayModeIcon(element.key)" :width="16" :height="16" />
                   </button>
-                  <button class="field-toggle" :aria-label="isFieldHidden(element.key) ? '显示' : '隐藏'" @click="toggleFieldVisibility(element.key)">
+                  <button class="field-toggle" @click="toggleFieldVisibility(element.key)">
                     <Icon :icon="isFieldHidden(element.key) ? EYE_OFF_ICON : EYE_ICON" :width="16" :height="16" />
                   </button>
                   <button v-if="isCustomField(element.key)" class="field-delete" @click="removeCustomField(getCustomId(element.key))">

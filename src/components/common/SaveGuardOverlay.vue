@@ -6,7 +6,7 @@
     - 不确定转圈，落盘完成由父组件置 visible=false 自动消失
   -->
   <Transition name="save-guard-fade">
-    <div v-if="visible" class="save-guard-overlay" role="status" aria-live="polite">
+    <div v-if="visible" class="save-guard-overlay">
       <div class="save-guard-card">
         <n-spin size="large" />
         <p class="save-guard-text">正在保存，请勿关闭或刷新…</p>

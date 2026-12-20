@@ -28,7 +28,6 @@
           class="desktop-pet__action"
           type="button"
           :title="a.label"
-          :aria-label="a.label"
           @click.stop="onAction(a)"
         >
           <Icon :icon="a.icon" :width="20" />
@@ -38,7 +37,6 @@
     <button
       class="desktop-pet"
       :class="{ 'is-dragging': dragging }"
-      :aria-label="`${petData.name}菜单`"
       @mousedown="onDown"
       @mouseup="onUp"
       @touchstart="onDown"

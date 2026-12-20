@@ -122,8 +122,8 @@
             <Icon :icon="isFullscreen ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'" :width="16" />
           </NButton>
           <!-- 提示条：定位失败优先引导设置「我的位置」，避免与地址解析提示重叠 -->
-          <div v-if="locateFailed" class="footprint-hint footprint-hint--locate-failed" role="alert">
-            <span class="footprint-hint__icon" aria-hidden="true">
+          <div v-if="locateFailed" class="footprint-hint footprint-hint--locate-failed">
+            <span class="footprint-hint__icon">
               <Icon icon="mdi:map-marker-alert" :width="20" />
             </span>
             <span class="footprint-hint__content">

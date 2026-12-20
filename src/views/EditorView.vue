@@ -141,7 +141,6 @@ import { isElectron } from '@/utils/runtime'
 // 让路由组件加载更快、编辑器骨架屏尽早显示；导出按钮点击时才拉取对应 chunk
 import { DEFAULT_PAGE_PADDING } from '@/types/resume'
 import { message as naiveMessage } from '@/plugins/naive-ui'
-import { announceToScreenReader } from '@/composables/useAriaLive'
 import { Icon } from '@iconify/vue'
 import AppHeader from '@/components/common/AppHeader.vue'
 import EditorSkeleton from '@/components/common/EditorSkeleton.vue'
@@ -247,22 +246,18 @@ const exportJSON = async () => {
       })
       if (res.saved) {
         naiveMessage.success('JSON 导出成功')
-        announceToScreenReader('导出成功')
         petStore.sayCategory('export')
       } else if (res.error) {
         naiveMessage.error('JSON 导出失败，请重试')
-        announceToScreenReader('导出失败')
       }
       return
     }
     downloadJSON(json, store.currentResume?.title || 'resume')
     naiveMessage.success('JSON 导出成功')
-    announceToScreenReader('导出成功')
     petStore.sayCategory('export')
   } catch (e) {
     console.error('[exportJSON] 导出 JSON 失败:', e)
     naiveMessage.error('JSON 导出失败，请重试')
-    announceToScreenReader('导出失败')
   }
 }
 
@@ -294,19 +289,16 @@ const exportPDF = async () => {
       })
       if (res.saved) {
         naiveMessage.success('PDF 导出成功')
-        announceToScreenReader('导出成功')
         petStore.sayCategory('export')
       } else if (!res.error) {
         // 用户取消保存框
         return
       } else {
         naiveMessage.error('PDF 导出失败，请重试')
-        announceToScreenReader('导出失败')
       }
     } catch (e) {
       console.error('[exportPDF] 导出 PDF 失败:', e)
       naiveMessage.error('PDF 导出失败，请重试')
-      announceToScreenReader('导出失败')
     }
     return
   }
@@ -324,7 +316,6 @@ const exportPDF = async () => {
   } catch (e) {
     console.error('[exportPDF] 导出 PDF 失败:', e)
     naiveMessage.error('PDF 导出失败，请重试')
-    announceToScreenReader('导出失败')
   }
 }
 
@@ -361,11 +352,9 @@ const exportImage = async () => {
       })
       if (res.saved) {
         naiveMessage.success('图片导出成功')
-        announceToScreenReader('导出成功')
         petStore.sayCategory('export')
       } else if (res.error) {
         naiveMessage.error('图片导出失败，请重试')
-        announceToScreenReader('导出失败')
       }
       return
     }
@@ -375,12 +364,10 @@ const exportImage = async () => {
       store.currentResume?.pagePadding ?? DEFAULT_PAGE_PADDING,
     )
     naiveMessage.success('图片导出成功')
-    announceToScreenReader('导出成功')
     petStore.sayCategory('export')
   } catch (e) {
     console.error('[exportImage] 导出图片失败:', e)
     naiveMessage.error('图片导出失败，请重试')
-    announceToScreenReader('导出失败')
   }
 }
 
@@ -408,22 +395,18 @@ const exportDOCX = async () => {
       })
       if (res.saved) {
         naiveMessage.success('DOCX 导出成功')
-        announceToScreenReader('导出成功')
         petStore.sayCategory('export')
       } else if (res.error) {
         naiveMessage.error('DOCX 导出失败，请重试')
-        announceToScreenReader('导出失败')
       }
       return
     }
     await exportDocx(store.currentResume, store.currentResume.title || 'resume')
     naiveMessage.success('DOCX 导出成功')
-    announceToScreenReader('导出成功')
     petStore.sayCategory('export')
   } catch (e) {
     console.error('[exportDOCX] 导出 DOCX 失败:', e)
     naiveMessage.error('DOCX 导出失败，请重试')
-    announceToScreenReader('导出失败')
   }
 }
 

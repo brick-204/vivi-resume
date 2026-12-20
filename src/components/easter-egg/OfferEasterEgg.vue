@@ -6,7 +6,6 @@
         ref="layerRef"
         class="offer-layer"
         :style="layerStyle"
-        aria-hidden="true"
         tabindex="-1"
       >
         <canvas ref="canvasRef" class="offer-canvas" />

@@ -44,8 +44,7 @@ const emit = defineEmits<{
   create: [mode: 'hand' | 'jd']
 }>()
 
-// ponytail: preset="card" 无默认 action 按钮，auto-focus 找不到目标会留焦在触发按钮上，
-// 此时背景被 naive 加 aria-hidden → a11y 警告。打开后手动把焦点移进 modal 第一个选项。
+// 打开弹窗后将焦点移到第一个选项，避免焦点停留在背景触发按钮上。
 const optionBtnRefs = ref<HTMLButtonElement[]>([])
 watch(() => props.visible, async (v) => {
   if (!v) return

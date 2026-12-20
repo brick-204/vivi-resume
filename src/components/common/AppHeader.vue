@@ -37,10 +37,10 @@
       <span v-if="templateName" class="app-header__template-badge">{{ templateName }}</span>
     </div>
     <div v-else-if="!noticeDismissed" class="app-header__notice">
-      <div class="app-header__marquee" role="status" aria-live="polite">
+      <div class="app-header__marquee">
         <div class="app-header__marquee-track">
           <span class="app-header__marquee-text">{{ noticeText }}</span>
-          <span class="app-header__marquee-text" aria-hidden="true">{{ noticeText }}</span>
+          <span class="app-header__marquee-text">{{ noticeText }}</span>
         </div>
       </div>
       <label class="app-header__notice-dismiss" :title="'勾选后不再提示'">
@@ -52,8 +52,8 @@
     <!-- 右侧：编辑模式操作按钮 + 主题切换 -->
     <div class="app-header__right">
       <template v-if="showEditorRight">
-        <n-dropdown :options="aiHelpOptions" placement="bottom-end" width="trigger" @select="onAiHelpSelect" @update:show="v => aiHelpOpen = v">
-          <button class="header-btn header-btn--ai-help" aria-haspopup="true" :aria-expanded="aiHelpOpen" aria-label="AI 帮帮">
+        <n-dropdown :options="aiHelpOptions" placement="bottom-end" width="trigger" @select="onAiHelpSelect">
+          <button class="header-btn header-btn--ai-help">
             <Icon icon="mdi:creation" :width="16" />
             <span class="header-btn__text">AI 帮帮</span>
             <Icon icon="mdi:chevron-down" :width="16" />
@@ -63,12 +63,12 @@
           <Icon icon="mdi:view-grid-outline" :width="16" />
           <span class="header-btn__text">更换模板</span>
         </button>
-        <button v-if="!isElectron" class="header-btn header-btn--extension" aria-label="同步到插件" @click="emit('sync-extension')">
+        <button v-if="!isElectron" class="header-btn header-btn--extension" @click="emit('sync-extension')">
           <Icon icon="mdi:puzzle-outline" :width="16" />
           <span class="header-btn__text">同步到插件</span>
         </button>
-        <n-dropdown :options="exportOptions" placement="bottom-end" @select="onExportSelect" @update:show="v => exportOpen = v">
-          <button class="header-btn header-btn--export" aria-haspopup="true" :aria-expanded="exportOpen" aria-label="导出简历">
+        <n-dropdown :options="exportOptions" placement="bottom-end" @select="onExportSelect">
+          <button class="header-btn header-btn--export">
             <Icon icon="mdi:download" :width="16" />
             <span class="header-btn__text">导出</span>
             <Icon icon="mdi:chevron-down" :width="16" />
@@ -78,21 +78,19 @@
 
       <button
         class="app-header__theme-btn"
-        :aria-pressed="soundEnabled"
-        :aria-label="soundEnabled ? '关闭彩蛋音效' : '开启彩蛋音效'"
         :title="soundEnabled ? '彩蛋音效：开' : '彩蛋音效：关'"
         @click="toggleSound"
       >
         <Icon :icon="soundEnabled ? 'mdi:volume-high' : 'mdi:volume-mute'" :width="18" />
       </button>
 
-      <n-dropdown :options="themeOptions" placement="bottom-end" @select="onThemeSelect" @update:show="v => themeOpen = v">
-        <button class="app-header__theme-btn" aria-haspopup="true" :aria-expanded="themeOpen" aria-label="切换主题">
+      <n-dropdown :options="themeOptions" placement="bottom-end" @select="onThemeSelect">
+        <button class="app-header__theme-btn">
           <Icon :icon="themeIcon" :width="18" />
         </button>
       </n-dropdown>
 
-      <a :href="githubUrl" target="_blank" rel="noopener noreferrer" class="app-header__github-btn" aria-label="GitHub 仓库">
+      <a :href="githubUrl" target="_blank" rel="noopener noreferrer" class="app-header__github-btn">
         <Icon icon="mdi:github" :width="20" />
       </a>
     </div>
@@ -146,11 +144,6 @@ const noticeText = '亲爱的用户，关闭或刷新页面时若系统弹窗挽
 const NOTICE_DISMISSED_KEY = 'notice-close-warn-dismissed'
 const noticeDismissed = ref(localStorage.getItem(NOTICE_DISMISSED_KEY) === '1')
 watch(noticeDismissed, (v) => localStorage.setItem(NOTICE_DISMISSED_KEY, v ? '1' : '0'))
-
-// 下拉菜单展开状态（供 aria-expanded 使用）
-const aiHelpOpen = ref(false)
-const exportOpen = ref(false)
-const themeOpen = ref(false)
 
 const resumeTitle = computed({
   get: () => store.currentResume?.title || '',

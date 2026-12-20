@@ -7,7 +7,7 @@
     - 同路由参数变化（to.name === from.name）不触发，避免闪烁
   -->
   <Transition name="route-skeleton-fade">
-    <div v-if="visible" class="route-skeleton-overlay" aria-hidden="true">
+    <div v-if="visible" class="route-skeleton-overlay">
       <component :is="skeletonComponent" />
     </div>
   </Transition>

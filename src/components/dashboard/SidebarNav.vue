@@ -7,7 +7,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'resumes' }"
-        :aria-current="activeTab === 'resumes' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'resumes')"
       >
         <Icon icon="mdi:file-document-outline" :width="20" />
@@ -16,7 +15,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'templates' }"
-        :aria-current="activeTab === 'templates' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'templates')"
       >
         <Icon icon="mdi:view-grid-outline" :width="20" />
@@ -25,7 +23,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'interviews' }"
-        :aria-current="activeTab === 'interviews' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'interviews')"
       >
         <Icon icon="mdi:briefcase-outline" :width="20" />
@@ -34,7 +31,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'interviewFootprint' }"
-        :aria-current="activeTab === 'interviewFootprint' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'interviewFootprint')"
       >
         <Icon icon="mdi:map-marker-path" :width="20" />
@@ -43,7 +39,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'journal' }"
-        :aria-current="activeTab === 'journal' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'journal')"
       >
         <Icon icon="mdi:notebook-outline" :width="20" />
@@ -52,7 +47,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'ai' }"
-        :aria-current="activeTab === 'ai' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'ai')"
       >
         <Icon icon="mdi:robot-outline" :width="20" />
@@ -61,7 +55,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'trash' }"
-        :aria-current="activeTab === 'trash' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'trash')"
       >
         <Icon icon="mdi:delete-outline" :width="20" />
@@ -70,7 +63,6 @@
       <button
         class="sidebar-nav__item"
         :class="{ 'sidebar-nav__item--active': activeTab === 'settings' }"
-        :aria-current="activeTab === 'settings' ? 'page' : undefined"
         @click="$emit('update:activeTab', 'settings')"
       >
         <Icon icon="mdi:cog-outline" :width="20" />

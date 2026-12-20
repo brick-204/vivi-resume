@@ -1,5 +1,5 @@
 <template>
-  <!-- ponytail: 外层 naiveDialog 已提供 modal 外壳（mask/title/focus-trap），这里只放内容，避免嵌套 FocusTrap 的 sentinel 落在 aria-hidden 范围内触发 a11y 警告 -->
+  <!-- 外层 naiveDialog 已提供 modal 外壳，这里只放内容，避免嵌套 FocusTrap。 -->
   <div class="merge-conflict-content">
     <n-alert type="info" class="conflict-hint">
       目录中有 {{ conflicts.length }} 项数据与 IndexedDB 数据 ID 重复，请逐项选择处理方式。

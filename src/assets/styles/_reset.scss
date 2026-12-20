@@ -37,7 +37,6 @@ button {
 // ponytail: 默认浏览器焦点环被各组件 :focus { outline: none } 抹掉，统一在此补 :focus-visible 基线
 button,
 a,
-[role="button"],
 [tabindex]:not([tabindex="-1"]) {
   &:focus-visible {
     outline: 2px solid $primary-color;
@@ -79,17 +78,4 @@ h6 { font-size: $font-size-md; }
 ::selection {
   background: rgba($primary-color, 0.2);
   color: $text-primary;
-}
-
-// 屏幕阅读器专用：视觉隐藏但仍可被读屏器读取
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }

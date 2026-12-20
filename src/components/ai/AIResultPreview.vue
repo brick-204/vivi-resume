@@ -17,14 +17,13 @@
     <!-- 操作类型选择 -->
     <div class="preview-setup">
       <div class="operation-selector">
-        <div class="operation-selector__options" role="group" aria-label="AI 操作类型">
+        <div class="operation-selector__options">
           <button
             v-for="op in operations"
             :key="op.id"
             class="op-chip"
             :class="{ 'op-chip--active': selectedOperation === op.id }"
             :disabled="isStreaming || (!opAvailable(op.id) && selectedOperation !== op.id)"
-            :aria-pressed="selectedOperation === op.id"
             :title="opTip(op.id)"
             @click="selectOperation(op.id)"
           >
@@ -47,7 +46,6 @@
           type="textarea"
           :placeholder="instructionPlaceholder"
           :autosize="{ minRows: 2, maxRows: 4 }"
-          :input-props="{ 'aria-label': instructionLabel }"
           :disabled="isStreaming"
           @keydown.enter.ctrl="handleStartIfReady"
         />
@@ -95,13 +93,12 @@
       <!-- 视图切换 -->
       <div class="preview-toolbar">
         <h3 class="section-label">内容预览</h3>
-        <div class="preview-view-tabs" role="group" aria-label="预览方式">
+        <div class="preview-view-tabs">
           <button
             v-for="tab in viewTabs"
             :key="tab.id"
             class="preview-view-tab"
             :class="{ 'preview-view-tab--active': displayedView === tab.id }"
-            :aria-pressed="displayedView === tab.id"
             :disabled="tab.id === 'diff' && (!hasResult || isStreaming)"
             @click="activeView = tab.id"
           >
@@ -153,12 +150,12 @@
               <div v-else-if="displayedView === 'result'" class="preview-pane__rich" v-html="renderedResult" />
               <template v-else>{{ resultText }}</template>
             </template>
-            <div v-else class="preview-pane__empty" role="status">
+            <div v-else class="preview-pane__empty">
               <Icon icon="mdi:creation" :width="28" />
               <span>{{ isStreaming && !isConnected ? '正在连接 AI 服务...' : isStreaming ? '正在生成...' : errorMessage ? '生成失败，请重试' : '等待生成' }}</span>
               <span v-if="!isStreaming && !errorMessage" class="preview-pane__placeholder">点击「开始生成」后，结果将在此显示</span>
             </div>
-            <span v-if="isStreaming && hasResult" class="preview-pane__cursor" aria-hidden="true">▌</span>
+            <span v-if="isStreaming && hasResult" class="preview-pane__cursor">▌</span>
           </div>
         </div>
       </div>

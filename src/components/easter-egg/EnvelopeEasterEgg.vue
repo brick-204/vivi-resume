@@ -7,12 +7,11 @@
         class="envelope-layer"
         :class="{ 'is-reduced': reducedMotion }"
         :style="layerStyle"
-        aria-hidden="true"
         tabindex="-1"
       >
         <div class="envelope-stage" :class="{ 'is-reduced': reducedMotion }">
           <!-- 周围光点特效（纯 CSS 闪烁 + 上浮），多而亮，烘托惊喜 -->
-          <div class="sparkles" aria-hidden="true">
+          <div class="sparkles">
             <span v-for="n in 32" :key="n" class="sparkle" :style="sparkleStyle(n)" />
             <!-- 信纸露出时的迸发光点（延迟出现，烘托惊喜） -->
             <span v-for="n in 12" :key="'burst-' + n" class="sparkle sparkle-burst" :style="burstStyle(n)" />
@@ -45,7 +44,7 @@
         </div>
 
         <!-- 礼炮 + 烟花：全屏，信纸露出时（~1.4s）放，持续到淡出 -->
-        <div class="celebration" aria-hidden="true">
+        <div class="celebration">
           <!-- 8 门礼炮：屏幕底部铺满，向上喷射彩纸碎片 -->
           <div v-for="n in 8" :key="'cannon-' + n" class="cannon" :style="{ left: CANNON_POSITIONS[n-1] }">
             <span v-for="p in 14" :key="p" class="confetti" :style="confettiStyle(n, p)" />

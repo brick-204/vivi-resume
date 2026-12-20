@@ -8,7 +8,7 @@
     @update:show="v => !v && $emit('close')"
   >
     <div class="import-method">
-      <div class="method-card" tabindex="0" role="button" @click="$emit('select', 'ai')" @keydown.enter="$emit('select', 'ai')" @keydown.space.prevent="$emit('select', 'ai')">
+      <div class="method-card" tabindex="0" @click="$emit('select', 'ai')" @keydown.enter="$emit('select', 'ai')" @keydown.space.prevent="$emit('select', 'ai')">
         <div class="method-card__icon">
           <Icon icon="mdi:robot-outline" :width="32" />
         </div>
@@ -20,7 +20,7 @@
         </div>
       </div>
 
-      <div class="method-card" tabindex="0" role="button" @click="$emit('select', 'json')" @keydown.enter="$emit('select', 'json')" @keydown.space.prevent="$emit('select', 'json')">
+      <div class="method-card" tabindex="0" @click="$emit('select', 'json')" @keydown.enter="$emit('select', 'json')" @keydown.space.prevent="$emit('select', 'json')">
         <div class="method-card__icon">
           <Icon icon="mdi:code-json" :width="32" />
         </div>

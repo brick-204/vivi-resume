@@ -49,7 +49,6 @@
           <div
             ref="rightHighlightRef"
             class="json-diff-highlight-layer"
-            aria-hidden="true"
           >
             <div
               v-for="(line, i) in rightLines"

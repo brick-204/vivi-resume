@@ -5,7 +5,7 @@
         <span class="title__icon">
           <Icon :icon="BRIEFCASE_ICON" :width="18" :height="18" />
         </span>
-        <span class="section__title-text" contenteditable role="textbox" aria-label="模块标题" @keydown.enter.prevent @blur="saveTitle($event, 'work')" v-text="getSectionTitle(store.currentResume, 'work')"></span>
+        <span class="section__title-text" contenteditable @keydown.enter.prevent @blur="saveTitle($event, 'work')" v-text="getSectionTitle(store.currentResume, 'work')"></span>
       </h3>
     </div>
 
@@ -27,21 +27,21 @@
               <span class="card__company">@ {{ item.company || "未填写公司" }}</span>
             </div>
             <div class="card__actions">
-              <button class="card__toggle-visibility" :aria-label="item.hidden ? '显示' : '隐藏'" @click.stop="updateItemField(item.id, 'hidden', !item.hidden)">
+              <button class="card__toggle-visibility" @click.stop="updateItemField(item.id, 'hidden', !item.hidden)">
                 <Icon :icon="item.hidden ? EYE_OFF_ICON : EYE_ICON" :width="18" :height="18" />
               </button>
-              <button class="card__duplicate" aria-label="复制" @click.stop="duplicateItem(item.id)">
+              <button class="card__duplicate" @click.stop="duplicateItem(item.id)">
                 <Icon icon="mdi:content-copy" :width="18" :height="18" />
               </button>
               <n-popconfirm negative-text="取消" positive-text="删除" @positive-click="deleteItem(item.id)">
                 <template #trigger>
-                  <button class="card__delete" aria-label="删除" @click.stop>
+                  <button class="card__delete" @click.stop>
                     <Icon :icon="TRASH_ICON" :width="20" :height="20" />
                   </button>
                 </template>
                 确定要删除这条工作经历吗？
               </n-popconfirm>
-              <button class="card__toggle-collapse" :aria-label="collapsedIds.has(item.id) ? '展开' : '收缩'" @click.stop="toggleCollapse(item.id)">
+              <button class="card__toggle-collapse" @click.stop="toggleCollapse(item.id)">
                 <Icon :icon="collapsedIds.has(item.id) ? CHEVRON_DOWN_ICON : CHEVRON_UP_ICON" :width="20" :height="20" />
               </button>
             </div>

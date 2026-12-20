@@ -1,9 +1,7 @@
 <template>
   <div
     class="template-showcase-card"
-    role="button"
     tabindex="0"
-    :aria-label="`使用${template.name}模板`"
     @click="$emit('use', template.id)"
     @keydown.enter="$emit('use', template.id)"
     @keydown.space.prevent="$emit('use', template.id)"
