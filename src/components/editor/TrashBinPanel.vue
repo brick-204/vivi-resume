@@ -222,7 +222,7 @@ const deletedSectionsList = computed(() => {
         for (const [sectionId, sectionData] of Object.entries(customTexts)) {
           result.push({
             id: sectionId,
-            label: sectionData.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '纯文本模块',
+            label: sectionData.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '文本模块',
             deletedAt: sectionData.deletedAt,
           })
         }
@@ -231,7 +231,7 @@ const deletedSectionsList = computed(() => {
         for (const [sectionId, sectionData] of Object.entries(customCards)) {
           result.push({
             id: sectionId,
-            label: sectionData.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '卡片类模块',
+            label: sectionData.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '卡片模块',
             deletedAt: sectionData.deletedAt,
           })
         }
@@ -314,7 +314,7 @@ const deletedCardsList = computed(() => {
         id: d.data.id,
         label: d.data.name || d.data.role || '自定义卡片',
         sectionId: 'customCard',
-        sectionLabel: SECTION_CONFIG.customCard?.label || '自定义列表',
+        sectionLabel: SECTION_CONFIG.customCard?.label || '卡片模块',
         deletedAt: d.deletedAt,
       })
     }
@@ -410,7 +410,7 @@ const handleRestoreCard = (sectionId: string, itemId: string) => {
     // 原所属 section 已被删除：让用户选择新建 section 承接，或取消
     const isCustom = sectionId === 'customCard'
     const sectionLabel = isCustom
-      ? (getSectionTitle(store.currentResume, sectionId) || SECTION_CONFIG.customCard?.label || '自定义列表')
+      ? (getSectionTitle(store.currentResume, sectionId) || SECTION_CONFIG.customCard?.label || '卡片模块')
       : (SECTION_CONFIG[sectionId as keyof typeof SECTION_CONFIG]?.label || sectionId)
     dialog.warning({
       title: '所属模块已删除',
@@ -482,14 +482,14 @@ const handleViewSection = (sectionId: string) => {
       // 纯文本模块的 content 也是富文本 HTML；标题优先用回收箱保存的
       viewingItem.value = {
         type: 'evaluation',
-        title: data.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '纯文本模块',
+        title: data.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '文本模块',
         data: data.data.content || '(空)',
       }
     } else if (customCards && customCards[sectionId]) {
       const data = customCards[sectionId]
       viewingItem.value = {
         type: 'section',
-        title: data.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '卡片类模块',
+        title: data.sectionTitle || getSectionTitle(store.currentResume, sectionId) || '卡片模块',
         data: data.data.items || [],
       }
     }
@@ -619,6 +619,8 @@ const handleViewCard = (sectionId: string, itemId: string) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
   padding: $spacing-sm;
   background: var(--bg-glass);
   border: 1px solid $border-glass;
@@ -632,7 +634,7 @@ const handleViewCard = (sectionId: string, itemId: string) => {
 
 .trash-bin__item-info {
   flex: 1;
-  min-width: 0;
+  min-width: min(120px, 100%);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -659,6 +661,7 @@ const handleViewCard = (sectionId: string, itemId: string) => {
 
 .trash-bin__item-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: $spacing-xs;
 }
 

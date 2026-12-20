@@ -141,8 +141,8 @@ export const SECTION_CONFIG: Record<string, { label: string; icon: string }> = {
   projects: { label: '项目经历', icon: 'rocket' },
   skills: { label: '技能', icon: 'zap' },
   evaluation: { label: '自我评价', icon: 'star' },
-  customText: { label: '自定义文本', icon: 'textEdit' },
-  customCard: { label: '自定义列表', icon: 'listBox' }
+  customText: { label: '文本模块', icon: 'textEdit' },
+  customCard: { label: '卡片模块', icon: 'listBox' }
 }
 
 // 自定义模块模板类型（可无限添加）
@@ -244,8 +244,8 @@ export const DEFAULT_SECTION_TITLES: Record<string, string> = {
   projects: '项目经历',
   skills: '专业技能',
   evaluation: '自我评价',
-  customText: '纯文本模块',
-  customCard: '卡片类模块',
+  customText: '文本模块',
+  customCard: '卡片模块',
 }
 
 export const getSectionTitle = (resume: Resume | undefined | null, sectionId: string): string => {
