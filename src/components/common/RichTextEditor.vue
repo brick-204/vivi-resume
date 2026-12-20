@@ -713,6 +713,7 @@ onBeforeUnmount(() => {
 
   &__wrapper {
     @include input-base;
+    border-color: var(--editor-border);
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -722,7 +723,7 @@ onBeforeUnmount(() => {
     // 替代 mixin 中无效的 :focus（div 不可聚焦），用 :focus-within 和手动 class
     &:focus {
       outline: none;
-      border-color: $border-glass;
+      border-color: var(--editor-border);
       background: $bg-glass;
       box-shadow: none;
     }
@@ -730,14 +731,8 @@ onBeforeUnmount(() => {
     &:focus-within,
     &--focused {
       outline: none;
-      border-color: $primary-color;
-      background: var(--editor-bg);
+      border-color: var(--editor-focus-border);
       box-shadow: 0 0 0 2px rgba($primary-color, 0.15);
-
-      // ponytail: 聚焦时工具栏同步变黄，蓝框内铺满黄色
-      .rich-text-editor__toolbar {
-        background: var(--editor-bg);
-      }
     }
   }
 
@@ -748,7 +743,7 @@ onBeforeUnmount(() => {
     gap: 2px;
     padding: $spacing-xs $spacing-sm;
     background: $bg-glass;
-    border-bottom: 1px solid $border-glass;
+    border-bottom: 1px solid var(--editor-border);
     border-radius: $radius-lg $radius-lg 0 0;
     flex-shrink: 0;
   }
@@ -765,9 +760,9 @@ onBeforeUnmount(() => {
   &__count {
     padding: 2px $spacing-sm;
     font-size: 11px;
-    color: $text-light;
+    color: var(--editor-muted);
     text-align: right;
-    border-top: 1px solid $border-glass;
+    border-top: 1px solid var(--editor-border);
     font-variant-numeric: tabular-nums;
   }
 
@@ -875,7 +870,7 @@ onBeforeUnmount(() => {
 // ProseMirror 内容区样式
 :deep(.ProseMirror) {
   outline: none;
-  color: $text-dark;
+  color: var(--editor-text);
   font-size: $font-size-sm;
   line-height: 1.7;
   min-height: 40px;
@@ -977,6 +972,11 @@ onBeforeUnmount(() => {
     background: attr(data-color);
   }
 
+  // 浅色高亮背景上的默认文字保持深色，保留用户设置的文字颜色。
+  mark:not(span[style] mark, a mark) {
+    color: $text-dark !important;
+  }
+
   // 笔记内图片：块级、限宽不溢出、圆角
   img.rich-text-image {
     display: block;
@@ -1029,11 +1029,16 @@ onBeforeUnmount(() => {
   }
 }
 
+// 编辑器外框已经提供聚焦提示，内容区无需重复绘制焦点环。
+.rich-text-editor :deep(.ProseMirror:focus-visible) {
+  outline: none;
+}
+
 // Placeholder 样式
 :deep(.ProseMirror p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
   float: left;
-  color: $text-light;
+  color: var(--editor-muted);
   pointer-events: none;
   height: 0;
 }
