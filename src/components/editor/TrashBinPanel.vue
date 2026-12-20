@@ -208,16 +208,6 @@ const showMergeModal = ref(false)
 const pendingSectionId = ref('')
 const pendingConflicts = ref<FieldConflict[]>([])
 
-// 是否有删除数据
-const hasDeletedData = computed(() => {
-  const items = store.currentResume?.deletedItems
-  const sections = store.currentResume?.deletedSections
-  if (!items && !sections) return false
-  const hasItems = items && Object.values(items).some(arr => arr && arr.length > 0)
-  const hasSections = sections && Object.keys(sections).length > 0
-  return hasItems || hasSections
-})
-
 // 已删除 sections 列表
 const deletedSectionsList = computed(() => {
   const sections = store.currentResume?.deletedSections
@@ -332,6 +322,9 @@ const deletedCardsList = computed(() => {
 
   return result
 })
+
+// 根据实际列表判断是否为空，避免空的自定义模块记录影响空状态
+const hasDeletedData = computed(() => deletedSectionsList.value.length > 0 || deletedCardsList.value.length > 0)
 
 // 格式化时间
 const formatTime = (dateStr: string): string => {
@@ -471,7 +464,7 @@ const handleClearAll = () => {
     negativeText: '取消',
     actionStyle: REVERSE_ACTION,
     onPositiveClick: () => {
-      store.clearDeletedCards()
+      store.clearDeletedData()
     },
   })
 }

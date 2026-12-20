@@ -861,6 +861,11 @@ export const useResumeStore = defineStore('resume', () => {
     updateCurrentResume({ deletedItems })
   }
 
+  /** 清空当前简历的回收箱，包括卡片和模块 */
+  const clearDeletedData = () => {
+    updateCurrentResume({ deletedItems: {}, deletedSections: {} })
+  }
+
   /** 暂存 section 到 deletedSections */
   const trashSection = (sectionId: string) => {
     if (!currentResume.value || sectionId === 'basic') return
@@ -1310,6 +1315,7 @@ export const useResumeStore = defineStore('resume', () => {
     restoreCardToNewSection,
     permanentDeleteCard,
     clearDeletedCards,
+    clearDeletedData,
     trashSection,
     restoreSection,
     restoreSectionWithMerge,
