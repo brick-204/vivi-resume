@@ -104,6 +104,14 @@ export const useResumeStore = defineStore('resume', () => {
 
   // 脏标记：updateCurrentResume 时置 true，保存后置 false
   const isDirty = ref(false)
+  let editRevision = 0
+  const pendingSaveCount = ref(0)
+  const saveFailed = ref(false)
+  const saveStatus = computed(() => {
+    if (pendingSaveCount.value > 0) return 'saving'
+    if (saveFailed.value) return 'error'
+    return isDirty.value ? 'saving' : 'saved'
+  })
 
   // 计算属性：简历数量
   const resumeCount = computed(() => resumeList.value.length)
@@ -206,18 +214,43 @@ export const useResumeStore = defineStore('resume', () => {
 
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
 
+    const savedRevision = editRevision
+    const resume = currentResume.value
+    // 立即保存也需要包含防抖期间尚未同步到列表的编辑内容。
+    const index = resume ? resumeList.value.findIndex(r => r.id === resume.id) : -1
+    const savesEdits = isDirty.value && resume !== null && index !== -1
+    if (savesEdits) {
+      resume.updatedAt = new Date().toISOString()
+      const newList = [...resumeList.value]
+      newList[index] = cloneResume(resume)
+      resumeList.value = newList
+    }
+
+    pendingSaveCount.value++
     // 排到写锁末尾：与在途的防抖写串行，不 await 自身的回调 promise
-    _writeLock = _writeLock.then(async () => {
-      // 先保存完整列表（包含当前简历的最新状态），再单独更新 currentId 元数据
-      // 避免并行 clear+put 导致竞态条件
-      await saveResumeList(resumeList.value)
-      if (currentResume.value) {
-        await setCurrentId(currentResume.value.id)
+    const write = _writeLock.then(async () => {
+      try {
+        // 先保存完整列表，再单独更新 currentId 元数据。
+        await saveResumeList(resumeList.value)
+        if (currentResume.value) {
+          await setCurrentId(currentResume.value.id)
+        }
+        // 在写入过程中发生的新编辑必须继续保留未保存标记。
+        if (savesEdits && savedRevision === editRevision && currentResume.value?.id === resume.id) {
+          isDirty.value = false
+        }
+        saveFailed.value = false
+      } catch (err) {
+        saveFailed.value = true
+        throw err
+      } finally {
+        pendingSaveCount.value--
       }
     })
+    // 单次写入失败后允许后续自动保存继续重试。
+    _writeLock = write.catch(() => {})
     // ponytail: trackPending 让 flushGuard 感知这次写未落盘，刷新/关闭时弹框+遮罩保护
-    trackPending(_writeLock)
-    await _writeLock
+    await trackPending(write)
   }
 
   /** 防抖自动保存：1s 内无新变更时执行深拷贝 + 写入 */
@@ -226,36 +259,18 @@ export const useResumeStore = defineStore('resume', () => {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = setTimeout(async () => {
       saveTimer = null
-      if (!currentResume.value) return
-      const index = resumeList.value.findIndex(r => r.id === currentResume.value!.id)
-      if (index !== -1) {
-        currentResume.value.updatedAt = new Date().toISOString()
-        const parsed = cloneResume(currentResume.value)
-        const newList = [...resumeList.value]
-        newList[index] = parsed
-        resumeList.value = newList
-        // 串行化写入，避免并发覆盖；写锁 catch 复位避免 rejected 链卡死后续写
-        _writeLock = _writeLock.then(async () => {
-          await saveResumeList(resumeList.value)
-          if (currentResume.value) {
-            await setCurrentId(currentResume.value.id)
-          }
-          // 写入成功后才清除脏标记，避免写入失败导致数据丢失
-          isDirty.value = false
-          // ponytail: 常规编辑落盘成功 → 桌宠反馈；防抖+60s节流避免频繁编辑刷屏
-          // 关键操作(创建/删除/AI结果/导入)走 saveToStorageNow 不触发此路径，避免"删简历还说存好啦"
-          const now = Date.now()
-          if (now - lastSaveQuoteAt > SAVE_QUOTE_MIN_INTERVAL_MS) {
-            lastSaveQuoteAt = now
-            try { usePetStore().sayCategory('save') } catch { /* pinia 未就绪，静默 */ }
-          }
-        }).catch(err => {
-          console.error('[resumeStore] 自动保存失败：', err)
-          naiveMessage.warning('保存失败，请检查存储空间或权限')
-          // isDirty 保持 true，下次编辑触发重试
-        })
-        // ponytail: trackPending 让 flushGuard 感知这次防抖写未落盘
-        trackPending(_writeLock)
+      if (!isDirty.value || !currentResume.value || isLocked.value) return
+      try {
+        await saveCurrentResumeNow()
+        // 常规编辑落盘成功后触发桌宠反馈，60s 节流。
+        const now = Date.now()
+        if (now - lastSaveQuoteAt > SAVE_QUOTE_MIN_INTERVAL_MS) {
+          lastSaveQuoteAt = now
+          try { usePetStore().sayCategory('save') } catch { /* pinia 未就绪，静默 */ }
+        }
+      } catch (err) {
+        console.error('[resumeStore] 自动保存失败：', err)
+        naiveMessage.warning('保存失败，请检查存储空间或权限')
       }
     }, AUTO_SAVE_DELAY)
   }
@@ -267,20 +282,7 @@ export const useResumeStore = defineStore('resume', () => {
     if (!isDirty.value) return
     if (!currentResume.value) return
 
-    // 先取消防抖计时器，避免重复保存
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
-
-    const index = resumeList.value.findIndex(r => r.id === currentResume.value!.id)
-    if (index !== -1) {
-      currentResume.value.updatedAt = new Date().toISOString()
-      const parsed = cloneResume(currentResume.value)
-      const newList = [...resumeList.value]
-      newList[index] = parsed
-      resumeList.value = newList
-      await saveToStorageNow()
-      // 写入成功后才清除脏标记
-      isDirty.value = false
-    }
+    if (resumeList.value.some(r => r.id === currentResume.value!.id)) await saveToStorageNow()
   }
 
   /** 使用预构建数据创建简历（一步到位，避免中间"空简历"状态触发响应式更新） */
@@ -320,6 +322,8 @@ export const useResumeStore = defineStore('resume', () => {
     if (!currentResume.value) return
 
     isDirty.value = true
+    editRevision++
+    saveFailed.value = false
     Object.assign(currentResume.value, data, {
       updatedAt: new Date().toISOString()
     })
@@ -1287,6 +1291,7 @@ export const useResumeStore = defineStore('resume', () => {
     resumeList,
     currentResume,
     isDirty,
+    saveStatus,
     resumeCount,
     ready,
     createResumeWithData,

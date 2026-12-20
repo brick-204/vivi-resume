@@ -28,13 +28,24 @@
 
     <!-- 中间：编辑模式简历名称 / 非编辑模式滚动公告条 -->
     <div v-if="showEditorCenter" class="app-header__center">
-      <input
-        v-model="resumeTitle"
-        class="app-header__title-input"
+      <InlineTitleEditor
+        :key="store.currentResume?.id"
+        :value="resumeTitle"
+        label="简历名称"
         placeholder="给简历起个名字..."
-        @blur="emit('save-title')"
+        :disabled="!store.currentResume"
+        @save="saveResumeTitle"
       />
-      <span v-if="templateName" class="app-header__template-badge">{{ templateName }}</span>
+      <span
+        v-if="store.currentResume"
+        class="app-header__save-status"
+        :class="`app-header__save-status--${store.saveStatus}`"
+        role="status"
+        :title="saveStatusLabel"
+      >
+        <span class="app-header__save-dot" aria-hidden="true"></span>
+        {{ saveStatusLabel }}
+      </span>
     </div>
     <div v-else-if="!noticeDismissed" class="app-header__notice">
       <div class="app-header__marquee">
@@ -102,15 +113,15 @@ import { computed, h, ref, watch } from 'vue'
 import { NDropdown } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import { Icon } from '@iconify/vue'
+import InlineTitleEditor from './InlineTitleEditor.vue'
 import { useResumeStore } from '@/stores/resumeStore'
-import { getTemplate } from '@/config/templates'
 import { useTheme } from '@/composables/useTheme'
 import type { ThemeMode } from '@/composables/useTheme'
 import { useEasterEggSound } from '@/composables/useEasterEggSound'
 import { isElectron } from '@/utils/runtime'
 
 defineProps<{
-  /** 是否显示编辑模式中间区域（简历名称输入框 + 模板标签） */
+  /** 是否显示编辑模式中间区域（简历名称） */
   showEditorCenter?: boolean
   /** 是否显示编辑模式右侧区域（AI 评估、更换模板、导出下拉） */
   showEditorRight?: boolean
@@ -145,15 +156,18 @@ const NOTICE_DISMISSED_KEY = 'notice-close-warn-dismissed'
 const noticeDismissed = ref(localStorage.getItem(NOTICE_DISMISSED_KEY) === '1')
 watch(noticeDismissed, (v) => localStorage.setItem(NOTICE_DISMISSED_KEY, v ? '1' : '0'))
 
-const resumeTitle = computed({
-  get: () => store.currentResume?.title || '',
-  set: (value) => store.updateCurrentResume({ title: value })
-})
+const resumeTitle = computed(() => store.currentResume?.title || '')
+const saveStatusLabel = computed(() => ({
+  saved: '已保存',
+  saving: '保存中…',
+  error: '保存失败',
+})[store.saveStatus])
 
-const templateName = computed(() => {
-  const id = store.currentResume?.templateId
-  return id ? getTemplate(id).name : ''
-})
+const saveResumeTitle = (value: string) => {
+  if (!store.currentResume || value === resumeTitle.value) return
+  store.updateCurrentResume({ title: value })
+  emit('save-title')
+}
 
 // 主题图标：浅色时显示月亮（可切换到深色），深色时显示太阳（可切换到浅色）
 const themeIcon = computed(() => {
@@ -254,10 +268,52 @@ const onExportSelect = (key: string) => {
   }
 
   &__center {
+    flex: 0 1 400px;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: $spacing-md;
     justify-content: center;
+    gap: $spacing-sm;
+    margin: 0 $spacing-sm;
+    font-size: $font-size-lg;
+    font-weight: 600;
+    color: $text-primary;
+
+    :deep(.inline-title-editor__text) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :deep(.inline-title-editor__input) {
+      text-align: center;
+    }
+  }
+
+  &__save-status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    font-size: $font-size-xs;
+    font-weight: 400;
+    color: $text-secondary;
+    white-space: nowrap;
+
+    &--saved .app-header__save-dot {
+      background: $success-color;
+    }
+
+    &--error .app-header__save-dot {
+      background: $error-color;
+    }
+  }
+
+  &__save-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $warning-color;
   }
 
   // 公告区：滚动条 + 右侧「知道🌶️」勾选，整体占据 header 中间
@@ -372,46 +428,6 @@ const onExportSelect = (key: string) => {
         color: $text-white;
       }
     }
-  }
-
-  &__title-input {
-    border: none;
-    background: transparent;
-    font-size: $font-size-lg;
-    font-weight: 600;
-    color: $text-primary;
-    padding: $spacing-sm $spacing-md;
-    border-radius: $radius-lg;
-    min-width: 200px;
-    max-width: 400px;
-    transition: all $transition-fast;
-    font-family: $font-family;
-    text-align: center;
-
-    &:focus {
-      outline: none;
-      background: $bg-glass;
-      box-shadow: 0 0 0 2px var(--focus-ring);
-    }
-
-    &::placeholder {
-      color: $text-light;
-    }
-  }
-
-  &__template-badge {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    color: $text-light;
-    background: $bg-glass;
-    border-radius: $radius-sm;
-    border: 1px solid $border-glass;
-    user-select: none;
-    white-space: nowrap;
   }
 
   &__right {
