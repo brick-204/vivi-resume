@@ -19,8 +19,6 @@ export function usePageBreaks(
 
   let resizeObserver: ResizeObserver | null = null
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
-  /** 测量期间标志，用于屏蔽 content-visibility 切换触发的 ResizeObserver 回调 */
-  let isMeasuring = false
 
   const updateBreaks = () => {
     const el = previewRef.value
@@ -29,25 +27,8 @@ export function usePageBreaks(
       return
     }
 
-    isMeasuring = true
-
-    // content-visibility: auto 会让浏览器用 contain-intrinsic-size 估算高度，
-    // 导致 scrollHeight 不准确。临时切换为 visible 以读取真实高度。
-    const cvEls = el.querySelectorAll('.resume__section, .entry, .sidebar__section, .main__entry')
-    const saved: string[] = []
-    cvEls.forEach((e, idx) => {
-      const htmlEl = e as HTMLElement
-      saved[idx] = htmlEl.style.contentVisibility
-      htmlEl.style.contentVisibility = 'visible'
-    })
-
+    // 编辑页预览始终进行真实布局，分页测量只读取尺寸，避免引发模块重新绘制。
     const totalHeight = el.scrollHeight
-
-    // 恢复原始 content-visibility
-    cvEls.forEach((e, idx) => {
-      const htmlEl = e as HTMLElement
-      htmlEl.style.contentVisibility = saved[idx] || ''
-    })
 
     // 打印分页按 A4 整页高度切割，padding 是元素内部间距，
     // 顶部 padding 只在第 1 页占空间，底部 padding 只在最后一页占空间，
@@ -63,16 +44,9 @@ export function usePageBreaks(
       pageBreaks.value = breaks
     }
 
-    // 延迟重置标志：等浏览器完成布局重算后再放开，
-    // 避免本次 content-visibility 切换触发的 ResizeObserver 再次进入 updateBreaks
-    requestAnimationFrame(() => {
-      isMeasuring = false
-    })
   }
 
   const scheduleUpdate = () => {
-    // 测量期间跳过，防止 content-visibility 切换 → 布局变化 → ResizeObserver 的无限循环
-    if (isMeasuring) return
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(updateBreaks, 100)
   }

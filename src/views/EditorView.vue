@@ -22,38 +22,50 @@
       <EditorSkeleton v-if="!isReady" key="skeleton" />
 
       <main v-else id="main-content" key="editor" class="editor-body">
-      <!-- 第一列：模块导航栏 -->
+      <!-- 左列：模块目录 / 内容编辑 / 样式设置 / 回收箱 -->
       <aside
-        class="editor-body__nav"
-        :class="{ 'editor-body__nav--collapsed': layoutStore.navCollapsed }"
-        :style="{ width: layoutStore.navCollapsed ? '48px' : layoutStore.navWidth + 'px' }"
+        class="editor-body__editor"
+        :class="{ 'editor-body__editor--collapsed': layoutStore.editorCollapsed }"
+        :style="{ width: layoutStore.editorWidth + 'px' }"
       >
-        <SectionNavigator @click-section="handleClickSection" />
+        <div class="panel-tabs editor-tabs">
+          <button
+            v-for="tab in editorTabs"
+            :key="tab.id"
+            type="button"
+            class="panel-tab"
+            :class="{ 'panel-tab--active': editorTab === tab.id }"
+            :title="tab.label"
+            @click="selectEditorTab(tab.id)"
+          >
+            <Icon :icon="tab.icon" :width="16" />
+            <span v-if="!layoutStore.editorCollapsed">{{ tab.label }}</span>
+          </button>
+        </div>
+        <div class="editor-panel">
+          <SectionNavigator
+            v-show="editorTab === 'sections' || layoutStore.editorCollapsed"
+            :collapsed="layoutStore.editorCollapsed"
+            @click-section="handleClickSection"
+          />
+          <SectionEditor v-show="!layoutStore.editorCollapsed && editorTab === 'content'" ref="sectionEditorRef" @click-entry="handleClickEntry" />
+          <ResumeStyleSettings v-show="!layoutStore.editorCollapsed && editorTab === 'style'" />
+          <TrashBinPanel v-if="!layoutStore.editorCollapsed && editorTab === 'trash'" />
+        </div>
+        <div class="editor-footer">
+          <button
+            type="button"
+            class="editor-collapse-btn"
+            :title="layoutStore.editorCollapsed ? '展开编辑区' : '收起编辑区'"
+            @click="layoutStore.toggleEditorCollapse"
+          >
+            <Icon :icon="layoutStore.editorCollapsed ? 'mdi:chevron-double-right' : 'mdi:chevron-double-left'" :width="18" />
+            <span v-if="!layoutStore.editorCollapsed">收起编辑区</span>
+          </button>
+        </div>
       </aside>
 
-      <!-- 第一列拖拽手柄 -->
-      <ResizeHandle
-        v-if="!layoutStore.navCollapsed"
-        :current-width="layoutStore.navWidth"
-        :at-min="layoutStore.navAtMin"
-        :at-max="layoutStore.navAtMax"
-        @resize="handleNavResize"
-        @resize-end="layoutStore.saveLayout"
-        @reset="layoutStore.resetNavWidth"
-      />
-
-      <!-- 第二列：模块编辑区 -->
-      <Transition name="slide-left">
-        <aside
-          v-if="!layoutStore.editorCollapsed"
-          class="editor-body__editor"
-          :style="{ width: layoutStore.editorWidth + 'px' }"
-        >
-          <SectionEditor ref="sectionEditorRef" @click-entry="handleClickEntry" />
-        </aside>
-      </Transition>
-
-      <!-- 第二列拖拽手柄 -->
+      <!-- 两列间拖拽手柄 -->
       <ResizeHandle
         v-if="!layoutStore.editorCollapsed"
         :current-width="layoutStore.editorWidth"
@@ -64,32 +76,28 @@
         @reset="layoutStore.resetEditorWidth"
       />
 
-      <!-- 第三列：简历预览区 / 回收箱 -->
+      <!-- 右列：实时简历预览 -->
       <section class="editor-body__preview">
-        <!-- Tab 切换 -->
-        <div class="preview-tabs">
-          <button
-            class="preview-tab"
-            :class="{ 'preview-tab--active': previewTab === 'preview' }"
-            @click="previewTab = 'preview'"
-          >
+        <div class="panel-tabs">
+          <span class="panel-tab panel-tab--active preview-label">
             <Icon icon="mdi:file-document-outline" :width="16" />
             预览
-          </button>
-          <button
-            class="preview-tab"
-            :class="{ 'preview-tab--active': previewTab === 'trash' }"
-            @click="previewTab = 'trash'"
-          >
-            <Icon icon="mdi:delete-restore" :width="16" />
-            回收箱
-          </button>
+          </span>
+          <span v-if="editingTargetLabel" class="preview-editing-target" :title="editingTargetLabel">
+            <Icon class="preview-editing-target__icon" icon="mdi:pencil-outline" :width="16" :height="16" />
+            <span class="preview-editing-target__text">{{ editingTargetLabel }}</span>
+          </span>
         </div>
         <!-- 内容 -->
         <div class="preview-wrapper">
           <!-- ponytail: 分帧渲染 — 预览区延迟到下一帧，避免阻塞挂载帧（INP） -->
-          <ResumePreview v-if="previewReady && previewTab === 'preview'" ref="previewRef" @click-section="handleClickSection" />
-          <TrashBinPanel v-else-if="previewTab === 'trash'" />
+          <ResumePreview
+            v-if="previewReady"
+            ref="previewRef"
+            :active-section-id="previewActiveSectionId"
+            :active-item-id="activeItemId"
+            @click-section="handleClickSection"
+          />
         </div>
       </section>
     </main>
@@ -128,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useResumeStore } from '@/stores/resumeStore'
 import { useAIConfigStore } from '@/stores/aiConfigStore'
@@ -136,16 +144,18 @@ import { useEditorLayoutStore } from '@/stores/editorLayoutStore'
 import { usePetStore } from '@/stores/petStore'
 import { downloadJSON } from '@/utils/export'
 import { formatTimestamp } from '@/utils/timestamp'
+import { isCardEmpty, type ResumeCardType } from '@/utils/resumeCards'
 import { isElectron } from '@/utils/runtime'
 // ponytail: 导出工具动态导入 — docx/modern-screenshot 等重库移出 EditorView 静态依赖图，
 // 让路由组件加载更快、编辑器骨架屏尽早显示；导出按钮点击时才拉取对应 chunk
-import { DEFAULT_PAGE_PADDING } from '@/types/resume'
+import { DEFAULT_PAGE_PADDING, getCustomSectionIndex, getSectionTitle } from '@/types/resume'
 import { message as naiveMessage } from '@/plugins/naive-ui'
 import { Icon } from '@iconify/vue'
 import AppHeader from '@/components/common/AppHeader.vue'
 import EditorSkeleton from '@/components/common/EditorSkeleton.vue'
 import SectionNavigator from '@/components/editor/SectionNavigator.vue'
 import SectionEditor from '@/components/editor/SectionEditor.vue'
+import ResumeStyleSettings from '@/components/editor/ResumeStyleSettings.vue'
 import TrashBinPanel from '@/components/editor/TrashBinPanel.vue'
 import ResizeHandle from '@/components/common/ResizeHandle.vue'
 import ResumePreview from '@/components/preview/ResumePreview.vue'
@@ -165,7 +175,87 @@ const petStore = usePetStore()
 const layoutStore = useEditorLayoutStore()
 const previewRef = ref<InstanceType<typeof ResumePreview>>()
 const sectionEditorRef = ref<InstanceType<typeof SectionEditor>>()
-const previewTab = ref<'preview' | 'trash'>('preview')
+const editorTabs = [
+  { id: 'sections', label: '模块目录', icon: 'mdi:format-list-bulleted' },
+  { id: 'content', label: '内容编辑', icon: 'mdi:pencil-outline' },
+  { id: 'style', label: '样式设置', icon: 'mdi:palette-outline' },
+  { id: 'trash', label: '回收箱', icon: 'mdi:delete-restore' },
+] as const
+const editorTab = ref<(typeof editorTabs)[number]['id']>('sections')
+const activeItemId = ref<string>()
+const previewActiveSectionId = computed(() =>
+  editorTab.value === 'content' && !layoutStore.editorCollapsed ? layoutStore.activeSectionId : undefined,
+)
+
+const activeSectionItems = computed(() => {
+  const resume = store.currentResume
+  if (!resume) return []
+  switch (layoutStore.activeSectionId) {
+    case 'work': return resume.workExperience
+    case 'education': return resume.education
+    case 'projects': return resume.projects
+    default: {
+      const sectionId = layoutStore.activeSectionId
+      const index = getCustomSectionIndex(sectionId)
+      return sectionId.startsWith('customCard_') && index !== null ? resume.customCards[index]?.items || [] : []
+    }
+  }
+})
+
+const activeEntry = computed(() => activeSectionItems.value.find(item => item.id === activeItemId.value))
+
+const activeCardType = computed<ResumeCardType | undefined>(() => {
+  const sectionId = layoutStore.activeSectionId
+  if (sectionId === 'work' || sectionId === 'education') return sectionId
+  if (sectionId === 'projects') return 'project'
+  if (sectionId.startsWith('customCard_')) return 'customCard'
+})
+
+// 与简历模板使用同一套可见性判断，跳过隐藏及尚未填写的卡片。
+const firstVisibleItemId = computed(() => {
+  const type = activeCardType.value
+  if (!type) return undefined
+  return activeSectionItems.value.find(item => !item.hidden && !isCardEmpty(item, type))?.id
+})
+
+// 卡片定位只属于当前编辑页。切换模块或简历时立即清除旧的卡片定位。
+watch([() => layoutStore.activeSectionId, () => store.currentResume?.id], () => {
+  activeItemId.value = undefined
+}, { flush: 'sync' })
+watch([activeItemId, activeEntry, firstVisibleItemId], ([itemId, entry, first]) => {
+  if (itemId && entry) return
+  activeItemId.value = editorTab.value === 'content' ? first : undefined
+})
+
+const editingTargetLabel = computed(() => {
+  const sectionId = previewActiveSectionId.value
+  if (!sectionId || !store.currentResume) return ''
+  const parts = [getSectionTitle(store.currentResume, sectionId)]
+  const entry = activeEntry.value
+  if (entry) {
+    const name = 'company' in entry ? (entry.company || entry.position) : 'school' in entry ? entry.school : entry.name
+    parts.push(name || `第 ${activeSectionItems.value.findIndex(item => item.id === entry.id) + 1} 条`)
+  }
+  const hidden = !store.isSectionVisible(sectionId) || entry?.hidden
+  return `编辑中 · ${parts.join(' / ')}${hidden ? '（已隐藏）' : ''}`
+})
+
+const scrollToActivePreview = () => {
+  const sectionId = layoutStore.activeSectionId
+  if (activeItemId.value) previewRef.value?.scrollToEntry(sectionId, activeItemId.value)
+  else previewRef.value?.scrollToSection(sectionId)
+}
+
+const selectEditorTab = async (tab: typeof editorTab.value) => {
+  editorTab.value = tab
+  layoutStore.expandEditor()
+  if (tab === 'content') {
+    activeItemId.value ??= firstVisibleItemId.value
+    await nextTick()
+    scrollToActivePreview()
+    if (activeItemId.value) sectionEditorRef.value?.scrollToCard(activeItemId.value)
+  }
+}
 const showEvalModal = ref(false)
 const showJDScanModal = ref(false)
 const showFullOptimizeModal = ref(false)
@@ -186,37 +276,19 @@ onBeforeRouteLeave(async () => {
   }
 })
 
-// 编辑区滑入动画时长（与 CSS .slide-left-enter-active 的 0.25s 对齐，加缓冲）
-const EDITOR_SLIDE_DURATION = 300
-
 // 点击导航或预览区模块时，同步激活状态并滚动
-const handleClickSection = (sectionId: string, itemId?: string) => {
-  const wasCollapsed = layoutStore.editorCollapsed
+const handleClickSection = async (sectionId: string, itemId?: string) => {
   layoutStore.setActiveSection(sectionId)
-  layoutStore.expandEditor()
-  if (itemId) {
-    previewRef.value?.scrollToEntry(sectionId, itemId)
-    if (wasCollapsed) {
-      setTimeout(() => {
-        nextTick(() => sectionEditorRef.value?.scrollToCard(itemId))
-      }, EDITOR_SLIDE_DURATION)
-    } else {
-      nextTick(() => sectionEditorRef.value?.scrollToCard(itemId))
-    }
-  } else {
-    previewRef.value?.scrollToSection(sectionId)
-  }
+  activeItemId.value = itemId
+  await selectEditorTab('content')
 }
 
 // 编辑器 card 点击 → 滚动预览到对应 entry
-const handleClickEntry = (itemId: string) => {
-  const sectionId = layoutStore.activeSectionId
-  previewRef.value?.scrollToEntry(sectionId, itemId)
-}
-
-// 拖拽调节导航栏宽度
-const handleNavResize = (newWidth: number) => {
-  layoutStore.setNavWidth(newWidth)
+const handleClickEntry = async (itemId: string) => {
+  if (activeItemId.value === itemId) return
+  activeItemId.value = itemId
+  await nextTick()
+  scrollToActivePreview()
 }
 
 // 拖拽调节编辑区宽度
@@ -446,29 +518,18 @@ onBeforeUnmount(() => {
   background: $bg-secondary;
 }
 
-// 主体 - 三列布局
+// 主体 - 双列布局
 .editor-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   overflow: hidden;
 
-  &__nav {
-    flex-shrink: 0;
-    min-width: 260px;
-    background: var(--editor-panel-bg);
-    border-right: 1px solid $border-glass;
-    overflow-x: hidden;
-    overflow-y: auto;
-    position: relative;
-    will-change: width;
-
-    &--collapsed {
-      min-width: 48px;
-    }
-  }
-
   &__editor {
     flex-shrink: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     background: var(--editor-panel-bg);
     border-right: 1px solid $border-glass;
     overflow: hidden;
@@ -477,9 +538,9 @@ onBeforeUnmount(() => {
 
   &__preview {
     flex: 1;
-    min-width: 400px;
+    min-width: 0;
     background: $bg-secondary;
-    overflow-y: auto;
+    overflow: hidden;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -487,20 +548,28 @@ onBeforeUnmount(() => {
   }
 }
 
-// 预览/回收箱 Tab 切换栏
-.preview-tabs {
+.editor-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// 两列共用 Tab 切换栏样式
+.panel-tabs {
   flex-shrink: 0;
   display: flex;
   gap: $spacing-xs;
-  padding: $spacing-sm $spacing-xl;
+  padding: $spacing-sm $spacing-md;
   border-bottom: 1px solid $border-glass;
   background: var(--editor-panel-bg);
 }
 
-.preview-tab {
+.panel-tab {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: $spacing-xs $spacing-md;
   border: none;
   border-radius: $radius-md;
@@ -508,6 +577,7 @@ onBeforeUnmount(() => {
   color: $text-secondary;
   font-size: $font-size-sm;
   font-family: $font-family;
+  line-height: normal;
   cursor: pointer;
   transition: all 0.15s;
 
@@ -516,22 +586,98 @@ onBeforeUnmount(() => {
     color: $text-primary;
   }
 
-  &--active {
+  &--active,
+  &--active:hover {
     background: $primary-bg-active;
     color: $text-white;
   }
 }
 
-// 预览背景光晕
+.preview-label {
+  cursor: default;
+}
+
+.preview-editing-target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: $spacing-sm;
+  min-width: 0;
+  font-size: $font-size-xs;
+  color: $text-secondary;
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: #ef4444;
+  }
+}
+
+.editor-tabs {
+  overflow-x: auto;
+  @include scrollbar;
+}
+
+.editor-footer {
+  flex-shrink: 0;
+  padding: $spacing-sm $spacing-md;
+  border-top: 1px solid $border-glass;
+}
+
+.editor-collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-xs;
+  width: 100%;
+  padding: $spacing-sm;
+  border: 1px solid $border-glass;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $text-secondary;
+  font: inherit;
+  font-size: $font-size-sm;
+  cursor: pointer;
+
+  &:hover {
+    background: $bg-glass-hover;
+    color: $text-primary;
+  }
+}
+
+.editor-body__editor--collapsed {
+  .editor-tabs {
+    flex-direction: column;
+    padding: $spacing-xs;
+
+    .panel-tab {
+      justify-content: center;
+      padding: $spacing-sm;
+    }
+  }
+
+  .editor-footer {
+    padding: $spacing-xs;
+  }
+}
+
+// 预览区独立滚动，保持 A4 纸张尺寸
 .preview-wrapper {
   flex: 1;
+  min-height: 0;
   position: relative;
-  max-width: 820px;
+  max-width: 880px;
   width: 100%;
   margin: 0 auto;
   @include glass;
   padding: $spacing-xl;
-  overflow-y: auto;
+  overflow: auto;
   @include scrollbar;
 }
 

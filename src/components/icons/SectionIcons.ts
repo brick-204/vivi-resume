@@ -34,15 +34,6 @@ export const PLUS_ICON = 'mdi:plus-circle-outline'
 // 加号 - 简单加号
 export const PLUS_SIMPLE_ICON = 'mdi:plus'
 
-// 收缩侧栏 - 向左双箭头
-export const COLLAPSE_LEFT_ICON = 'mdi:chevron-double-left'
-
-// 展开侧栏 - 向右双箭头
-export const COLLAPSE_RIGHT_ICON = 'mdi:chevron-double-right'
-
-// 收缩编辑区 - 向左单箭头
-export const COLLAPSE_EDITOR_ICON = 'mdi:chevron-left'
-
 // 删除模块 - 垃圾桶
 export const TRASH_ICON = 'mdi:delete-outline'
 

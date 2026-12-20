@@ -9,6 +9,11 @@
   line-height: var(--t-line-height, 1.7);
   color: var(--t-text);
   background: #ffffff;
+
+  [data-section="basic"] {
+    cursor: pointer;
+  }
+
   // ===== 头部 =====
   .resume__header {
     text-align: center;

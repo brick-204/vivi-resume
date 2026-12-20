@@ -25,76 +25,26 @@
       </div>
     </header>
 
-    <!-- 主体三列骨架 -->
+    <!-- 双列骨架 -->
     <main class="editor-skeleton__body">
-      <!-- 导航列 -->
-      <aside
-        class="editor-skeleton__nav"
-        :style="{ width: layoutStore.navCollapsed ? '48px' : layoutStore.navWidth + 'px' }"
-      >
-        <div
-          v-for="(item, i) in navItems"
-          :key="i"
-          class="sk-nav-item"
-          :class="{ 'sk-nav-item--active': i === 0 }"
-          :style="{ animationDelay: `${i * 0.06}s` }"
-        >
-          <div class="skeleton-circle" style="width: 16px; height: 16px;" />
-          <div v-if="!layoutStore.navCollapsed" class="skeleton-bar" :style="{ width: item.barWidth }" />
-        </div>
-      </aside>
-
-      <!-- 编辑列 -->
       <aside
         class="editor-skeleton__editor"
+        :class="{ 'editor-skeleton__editor--collapsed': layoutStore.editorCollapsed }"
         :style="{ width: layoutStore.editorWidth + 'px' }"
       >
-        <!-- 头像 + 基本信息 -->
-        <div class="sk-card" style="animation-delay: 0.1s;">
-          <div class="sk-card__header">
-            <div class="skeleton-bar" style="width: 35%; height: 16px;" />
-          </div>
-          <div class="sk-card__body">
-            <div class="sk-photo-row">
-              <div class="skeleton-circle" style="width: 56px; height: 56px;" />
-              <div class="sk-photo-actions">
-                <div class="skeleton-circle" style="width: 20px; height: 20px;" />
-                <div class="skeleton-circle" style="width: 20px; height: 20px;" />
-              </div>
-            </div>
-            <div class="sk-field-grid">
-              <div v-for="i in 4" :key="i" class="sk-field">
-                <div class="skeleton-bar" style="width: 40px; height: 12px;" />
-                <div class="skeleton-bar" :style="{ width: fieldWidths[i - 1], height: '28px', borderRadius: '6px' }" />
-              </div>
-            </div>
-          </div>
+        <div class="sk-editor-tabs">
+          <div v-for="i in 4" :key="i" class="skeleton-pill" :style="{ width: layoutStore.editorCollapsed ? '28px' : '100px', height: '28px' }" />
         </div>
-
-        <!-- 工作经历卡片 -->
-        <div class="sk-card" style="animation-delay: 0.2s;">
-          <div class="sk-card__header">
-            <div class="skeleton-bar" style="width: 45%; height: 16px;" />
-          </div>
-          <div class="sk-card__body">
-            <div v-for="i in 2" :key="i" class="sk-entry">
-              <div class="skeleton-bar" style="width: 60%; height: 14px;" />
-              <div class="skeleton-bar" style="width: 80%; height: 12px; margin-top: 6px;" />
-              <div class="skeleton-bar" style="width: 50%; height: 12px; margin-top: 4px;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 教育背景卡片 -->
-        <div class="sk-card" style="animation-delay: 0.3s;">
-          <div class="sk-card__header">
-            <div class="skeleton-bar" style="width: 40%; height: 16px;" />
-          </div>
-          <div class="sk-card__body">
-            <div class="sk-entry">
-              <div class="skeleton-bar" style="width: 55%; height: 14px;" />
-              <div class="skeleton-bar" style="width: 70%; height: 12px; margin-top: 6px;" />
-            </div>
+        <div class="sk-editor-directory">
+          <div
+            v-for="(item, i) in navItems"
+            :key="i"
+            class="sk-nav-item"
+            :class="{ 'sk-nav-item--active': i === 0 }"
+            :style="{ animationDelay: `${i * 0.06}s` }"
+          >
+            <div class="skeleton-circle" style="width: 16px; height: 16px;" />
+            <div v-if="!layoutStore.editorCollapsed" class="skeleton-bar" :style="{ width: item.barWidth }" />
           </div>
         </div>
       </aside>
@@ -137,19 +87,16 @@ import { useEditorLayoutStore } from '@/stores/editorLayoutStore'
 
 const layoutStore = useEditorLayoutStore()
 
-// 导航条目配置
+// 模块目录行
 const navItems = [
-  { barWidth: '65%' },
-  { barWidth: '80%' },
-  { barWidth: '55%' },
-  { barWidth: '70%' },
-  { barWidth: '45%' },
-  { barWidth: '75%' },
-  { barWidth: '60%' },
+  { barWidth: '84px' },
+  { barWidth: '96px' },
+  { barWidth: '80px' },
+  { barWidth: '96px' },
+  { barWidth: '76px' },
+  { barWidth: '88px' },
+  { barWidth: '84px' },
 ]
-
-// 编辑区字段宽度
-const fieldWidths = ['85%', '70%', '90%', '60%']
 </script>
 
 <style lang="scss" scoped>
@@ -183,25 +130,12 @@ const fieldWidths = ['85%', '70%', '90%', '60%']
     overflow: hidden;
   }
 
-  // ========== 导航列 ==========
-  &__nav {
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-    padding: $spacing-md $spacing-sm;
-    background: var(--editor-panel-bg);
-    border-right: 1px solid $border-glass;
-    overflow: hidden;
-  }
-
   // ========== 编辑列 ==========
   &__editor {
     flex-shrink: 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: $spacing-md;
-    padding: $spacing-md;
     background: var(--editor-panel-bg);
     border-right: 1px solid $border-glass;
     overflow: hidden;
@@ -210,6 +144,7 @@ const fieldWidths = ['85%', '70%', '90%', '60%']
   // ========== 预览列 ==========
   &__preview {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -243,7 +178,35 @@ const fieldWidths = ['85%', '70%', '90%', '60%']
   gap: $spacing-sm;
 }
 
-// ========== 导航项 ==========
+// ========== 模块目录 ==========
+.sk-editor-tabs {
+  display: flex;
+  gap: $spacing-xs;
+  padding: $spacing-sm $spacing-md;
+  border-bottom: 1px solid $border-glass;
+}
+
+.sk-editor-directory {
+  padding: $spacing-md;
+}
+
+.editor-skeleton__editor--collapsed {
+  .sk-editor-tabs {
+    flex-direction: column;
+    align-items: center;
+    padding: $spacing-xs;
+  }
+
+  .sk-editor-directory {
+    padding: $spacing-xs;
+  }
+
+  .sk-nav-item {
+    justify-content: center;
+    padding: $spacing-sm;
+  }
+}
+
 .sk-nav-item {
   display: flex;
   align-items: center;
@@ -260,69 +223,6 @@ const fieldWidths = ['85%', '70%', '90%', '60%']
     .skeleton-bar {
       opacity: 1;
     }
-  }
-}
-
-// ========== 编辑区卡片 ==========
-.sk-card {
-  background: var(--bg-glass);
-  border: 1px solid $border-glass;
-  border-radius: $radius-md;
-  overflow: hidden;
-
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: $spacing-sm $spacing-md;
-    border-bottom: 1px solid $border-glass;
-  }
-
-  &__body {
-    padding: $spacing-md;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-sm;
-  }
-}
-
-.sk-photo-row {
-  display: flex;
-  align-items: flex-start;
-  gap: $spacing-sm;
-}
-
-.sk-photo-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sk-field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: $spacing-sm;
-}
-
-.sk-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sk-entry {
-  display: flex;
-  flex-direction: column;
-  padding: $spacing-sm 0;
-  border-bottom: 1px solid $border-glass;
-
-  &:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  &:first-child {
-    padding-top: 0;
   }
 }
 

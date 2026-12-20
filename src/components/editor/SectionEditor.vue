@@ -1,7 +1,7 @@
 <template>
   <div class="section-editor">
     <!-- 内容区 -->
-    <div ref="editorContentRef" class="editor__content">
+    <div ref="editorContentRef" class="editor__content" @focusin="handleCardFocus">
       <BasicInfo v-if="activeSectionId === 'basic'" />
       <Summary v-else-if="activeSectionId === 'summary'" />
       <WorkExperience v-else-if="activeSectionId === 'work'" ref="workRef" @click-entry="(itemId) => emit('click-entry', itemId)" />
@@ -19,21 +19,14 @@
       </button>
     </div>
 
-    <!-- 底部收缩按钮 -->
-    <div class="editor__footer">
-      <button class="editor__collapse-btn" @click="handleCollapse">
-        <Icon :icon="COLLAPSE_EDITOR_ICON" :width="14" :height="14" />
-        <span>收起编辑区</span>
-      </button>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, provide, ref } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { useEditorLayoutStore } from '@/stores/editorLayoutStore'
 import { getCustomSectionType } from '@/types/resume'
-import { PLUS_ICON, COLLAPSE_EDITOR_ICON } from '@/components/icons/SectionIcons'
+import { PLUS_ICON } from '@/components/icons/SectionIcons'
 import { Icon } from '@iconify/vue'
 import { ScrollContainerKey } from './scrollContainerKey'
 import BasicInfo from './sections/BasicInfo.vue'
@@ -53,6 +46,11 @@ provide(ScrollContainerKey, editorContentRef)
 
 const emit = defineEmits<{ 'click-entry': [itemId: string] }>()
 
+const handleCardFocus = (event: FocusEvent) => {
+  const card = (event.target as HTMLElement | null)?.closest<HTMLElement>('.card[data-item-id]')
+  if (card?.dataset.itemId) emit('click-entry', card.dataset.itemId)
+}
+
 const workRef = ref<InstanceType<typeof WorkExperience>>()
 const educationRef = ref<InstanceType<typeof Education>>()
 const projectsRef = ref<InstanceType<typeof Projects>>()
@@ -60,6 +58,9 @@ const customCardRef = ref<InstanceType<typeof CustomCard>>()
 
 // 当前选中模块
 const activeSectionId = computed(() => layoutStore.activeSectionId)
+watch(activeSectionId, () => {
+  if (editorContentRef.value) editorContentRef.value.scrollTop = 0
+}, { flush: 'post' })
 
 const isCustomText = computed(() => getCustomSectionType(activeSectionId.value) === 'customText')
 const isCustomCard = computed(() => getCustomSectionType(activeSectionId.value) === 'customCard')
@@ -77,15 +78,17 @@ const handleAdd = async () => {
   else if (sectionId === 'education') educationRef.value?.addItem()
   else if (sectionId === 'projects') projectsRef.value?.addItem()
   else if (isCustomCard.value) customCardRef.value?.addItem()
-}
-
-// 收缩编辑区
-const handleCollapse = () => {
-  layoutStore.toggleEditorCollapse()
+  await nextTick()
+  const cards = editorContentRef.value?.querySelectorAll<HTMLElement>('.card[data-item-id]')
+  const itemId = cards?.[cards.length - 1]?.dataset.itemId
+  if (itemId) {
+    emit('click-entry', itemId)
+    scrollToCard(itemId)
+  }
 }
 
 const scrollToCard = (itemId: string) => {
-  const cardEl = editorContentRef.value?.querySelector(`[data-item-id="${itemId}"]`)
+  const cardEl = editorContentRef.value?.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`)
   if (cardEl) {
     cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
@@ -104,6 +107,7 @@ defineExpose({ scrollToCard })
 
 .editor__content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: $spacing-lg;
   display: flex;
@@ -131,35 +135,6 @@ defineExpose({ scrollToCard })
     border-color: $primary-color;
     color: $primary-light;
     background: rgba($primary-color, 0.1);
-  }
-}
-
-.editor__footer {
-  flex-shrink: 0;
-  padding: $spacing-sm $spacing-lg;
-  border-top: 1px solid $border-glass;
-}
-
-.editor__collapse-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: $spacing-xs;
-  width: 100%;
-  padding: $spacing-sm;
-  background: $bg-glass;
-  border: 1px solid $border-glass;
-  border-radius: $radius-md;
-  color: $text-secondary;
-  cursor: pointer;
-  transition: all 0.15s;
-  font-size: $font-size-sm;
-  font-family: $font-family;
-
-  &:hover {
-    background: $bg-glass-hover;
-    color: $text-primary;
-    border-color: $primary-color;
   }
 }
 </style>

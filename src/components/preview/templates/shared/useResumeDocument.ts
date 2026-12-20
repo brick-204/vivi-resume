@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import type { Resume, FieldDisplayMode, WorkItem, EducationItem, ProjectItem, CustomCardItem, HeaderTextColor, HeaderIconColor } from '@/types/resume'
+import type { Resume, FieldDisplayMode, HeaderTextColor, HeaderIconColor } from '@/types/resume'
 import { DEFAULT_SECTION_ORDER, DEFAULT_FIELD_ORDER, getSectionTitle, getCustomSectionIndex, DEFAULT_LINE_HEIGHT, DEFAULT_MODULE_SPACING, DEFAULT_PARAGRAPH_SPACING } from '@/types/resume'
 import { getTemplate } from '@/config/templates'
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/config/fonts'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
 import { normalizeContent } from '@/utils/normalizeContent'
+import { isCardEmpty } from '@/utils/resumeCards'
 import {
   deriveSectionTitleColor, deriveTagBg, deriveTagColor, deriveTagBorder,
   deriveDecorativeLine, deriveEntryDateBg, deriveEntryDateBorder,
@@ -250,23 +251,6 @@ export function useResumeDocument(getResume: () => Resume, templateId: string) {
       return (resume.value.customCards?.[index]?.items || []).filter(i => !i.hidden && !isCardEmpty(i, 'customCard'))
     }
   })
-
-  const isCardEmpty = (item: WorkItem | EducationItem | ProjectItem | CustomCardItem, type: 'work' | 'education' | 'project' | 'customCard'): boolean => {
-    if (type === 'work') {
-      const w = item as WorkItem
-      return !w.position && !w.company && !w.startDate && !w.endDate && !w.description
-    }
-    if (type === 'education') {
-      const e = item as EducationItem
-      return !e.school && !e.degree && !e.major && !e.startDate && !e.endDate && !e.description
-    }
-    if (type === 'project') {
-      const p = item as ProjectItem
-      return !p.name && !p.role && !p.startDate && !p.endDate && !p.description && !(p.technologies?.length)
-    }
-    const c = item as CustomCardItem
-    return !c.name && !c.role && !c.startDate && !c.endDate && !c.description && !(c.keywords?.length)
-  }
 
   const getVisibleWorkItems = computed(() =>
     resume.value.workExperience.filter(i => !i.hidden && !isCardEmpty(i, 'work'))

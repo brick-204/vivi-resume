@@ -59,7 +59,7 @@
       </div>
     </TransitionGroup>
 
-    <div v-if="ctx.isSectionVisible('skills')" class="sidebar__skills">
+    <div v-if="ctx.isSectionVisible('skills')" class="sidebar__skills" data-section="skills" @click.stop="emit('click-section', 'skills')">
       <div class="sidebar__section-title">
         <span class="sidebar__section-line"></span>
         {{ ctx.getSectionTitle(ctx.resume, 'skills') }}
