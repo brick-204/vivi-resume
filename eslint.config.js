@@ -36,11 +36,4 @@ export default tseslint.config(
       'no-empty': 'off',
     },
   },
-  {
-    // 测试文件中 any 用于绕过类型检查构造 mock，属合理用法，不作为告警
-    files: ['**/*.test.ts'],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-    },
-  },
 )
